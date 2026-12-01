@@ -1,6 +1,6 @@
 # Agenda — restrição dos eventos especiais
-- [ ] Garantir no servidor que Caveira/Lobo/Ursinho identificado na revisão também fique explícito no evento salvo, com metadado de restrição e testes.
-- [ ] Corrigir o Pub Insano Caveira VP1 de 18/12 já criado e conferir a leitura autorizada.
+- [x] Garantir no servidor que Caveira/Lobo/Ursinho identificado na revisão também fique explícito no evento salvo, com metadado de restrição e cinco testes; funções implantadas.
+- [x] Corrigir o Pub Insano Caveira VP1 de 18/12 já criado: título e metadado atualizados no Google; conta sem vínculo Caveira recebeu o evento como oculto e nova criação foi barrada como duplicidade (409), sem criar outro evento.
 
 # Formulários globais
 - [x] Corrigir leitura dos globais entre regionais e marcar INSIGHTS como global; conta autorizada do diretor do Litoral Norte confirmou listagem e abertura de INSIGHTS, PD e Aviso de Deslocamento, sem alterar acesso às respostas.
