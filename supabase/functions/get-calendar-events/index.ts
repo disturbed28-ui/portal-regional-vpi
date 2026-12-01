@@ -1,6 +1,7 @@
 import { corsHeaders } from '../_shared/cors.ts';
 import { logError } from '../_shared/error-handler.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { normalizarTimeEspecial } from '../_shared/eventoTimeEspecial.ts';
 
 interface AgendaCalendar {
   id: string;
@@ -185,7 +186,10 @@ Deno.serve(async (req) => {
           const events = await fetchAllEvents(cal.calendar_id, API_KEY, timeMin, timeMax);
           const filtered = events.filter((event) => {
             const title = event.summary || '';
-            const isRestricted = titleMatchesKeywords(title, cal.palavras_chave);
+            // Novos eventos também carregam o time especial em metadados privados;
+            // o título continua sendo a referência para os eventos antigos.
+            const timeEspecial = normalizarTimeEspecial(event.extendedProperties?.private?.time_especial);
+            const isRestricted = timeEspecial !== null || titleMatchesKeywords(title, cal.palavras_chave);
             if (!isRestricted) return true;
 
             // Aplicar regras de visibilidade

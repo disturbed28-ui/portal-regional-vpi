@@ -1,5 +1,6 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { garantirTimeEspecialNoTitulo, normalizarTimeEspecial } from '../_shared/eventoTimeEspecial.ts';
 
 const GATEWAY_BASE = 'https://connector-gateway.lovable.dev/google_calendar/calendar/v3';
 const TIMEZONE = 'America/Sao_Paulo';
@@ -81,6 +82,8 @@ Deno.serve(async (req) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data_evento as string)) {
       return jsonRes({ error: 'Data inválida (use YYYY-MM-DD)' }, 400);
     }
+    const timeEspecial = normalizarTimeEspecial(time_especial);
+    const tituloEvento = garantirTimeEspecialNoTitulo(String(titulo), timeEspecial);
 
     // Evento semanal: a primeira ocorrência é o primeiro dia escolhido a partir da data informada
     let dataInicio = data_evento as string;
@@ -153,7 +156,7 @@ Deno.serve(async (req) => {
     }
 
     // 3. Escolher agenda de destino
-    const ehTimeEspecial = ['caveira', 'lobo', 'ursinho'].includes((time_especial as string || '').toLowerCase());
+    const ehTimeEspecial = timeEspecial !== null;
     const { data: calendars } = await supabaseAdmin
       .from('agenda_calendars')
       .select('nome, calendar_id')
@@ -177,7 +180,7 @@ Deno.serve(async (req) => {
       return jsonRes({ error: 'Falha ao consultar a agenda', status: listResp.status, details: errBody }, listResp.status);
     }
     const listData = await listResp.json();
-    const tituloNorm = normalizar(titulo as string);
+    const tituloNorm = normalizar(tituloEvento);
     const duplicado = (listData.items || []).find((ev: { summary?: string; status?: string }) =>
       ev.status !== 'cancelled' && ev.summary && normalizar(ev.summary) === tituloNorm,
     );
@@ -229,9 +232,12 @@ Deno.serve(async (req) => {
     if (flyerUrl) partesDescricao.push(`Flyer: ${flyerUrl}`);
 
     const eventoGoogle: Record<string, unknown> = {
-      summary: titulo,
+      summary: tituloEvento,
       location: (local as string) || undefined,
       description: partesDescricao.join('\n\n') || undefined,
+      ...(timeEspecial ? {
+        extendedProperties: { private: { time_especial: timeEspecial } },
+      } : {}),
     };
     if (hora_inicio) {
       eventoGoogle.start = { dateTime: `${dataInicio}T${hora_inicio}:00-03:00`, timeZone: TIMEZONE };
@@ -289,6 +295,8 @@ Deno.serve(async (req) => {
       sucesso: true,
       evento_id: eventoCriado.id,
       agenda: calDestino.nome,
+      titulo: tituloEvento,
+      time_especial: timeEspecial,
       divisao_criada: divisaoCriada,
       divisao_id: divisaoId,
       regional_id: regionalId,
