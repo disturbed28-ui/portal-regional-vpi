@@ -221,7 +221,7 @@ const { ultimaCargaInfo, devedoresAtivos } = useMensalidades();
       }
       
       // Passar todos os integrantes ativos para verificar transferências entre regionais
-      const delta = processDelta(excelData, integrantes, integrantes);
+      const delta = processDelta(excelData, todosIntegrantes, todosIntegrantes);
       
       // Guardar regional detectada e transferidos
       setRegionalDaCarga(delta.regional_detectada);

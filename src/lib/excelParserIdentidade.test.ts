@@ -8,6 +8,13 @@ const novo = { id_integrante: 202, nome_colete: 'Minero', comando: 'COMANDO V', 
 const antigo = { id: 'antigo', registro_id: 101, nome_colete: 'Minero', regional_texto: novo.regional, divisao_texto: novo.divisao, cargo_grau_texto: 'Social Divisão (Grau VI)', data_entrada: novo.data_entrada, ativo: false };
 
 describe('identificação exclusiva pelo ID nas cargas', () => {
+  it('Mathias 57371 transferido da VP2 para VP1 é atualização, não novo ou removido', () => {
+    const pessoa = { ...antigo, id: 'mathias', registro_id: 57371, nome_colete: 'Mathias', regional_texto: 'REGIONAL VALE DO PARAIBA II - SP', divisao_texto: 'DIVISAO TREMEMBE - SP', ativo: true };
+    const resultado = processDelta([{ ...novo, id_integrante: 57371, nome_colete: 'Mathias', regional: 'REGIONAL VALE DO PARAIBA I - SP', divisao: 'DIVISAO SAO JOSE DOS CAMPOS EXTREMO SUL - SP', cargo_grau: 'Full (Grau VIII)' }], [pessoa] as any);
+    expect(resultado.atualizados.map(item => item.antigo.registro_id)).toEqual([57371]);
+    expect(resultado.novos).toEqual([]);
+    expect(resultado.removidos).toEqual([]);
+  });
   it('Gigante da Vale 2 não se confunde com Gigante do Centro SJC', () => {
     const pessoas = [
       { ...antigo, id: 'vale2', registro_id: 501, nome_colete: 'Gigante', regional_texto: 'REGIONAL VALE DO PARAIBA II - SP', cargo_grau_texto: 'Diretor Regional (Grau V)', ativo: true },

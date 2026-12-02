@@ -4,6 +4,7 @@ import { corsHeaders } from '../_shared/cors.ts'
 import { handleDatabaseError, logError } from '../_shared/error-handler.ts'
 import { resolverEscopo } from '../_shared/escopo-grau.ts'
 import { mesmoRegistroIntegrante } from '../_shared/identidadeIntegrante.ts'
+import { podeAtualizarIntegrante } from '../_shared/escopoAtualizacaoIntegrante.ts'
 
 interface CampoAlterado {
   campo: string;
@@ -145,9 +146,8 @@ async function buscarIdsHierarquia(
 ): Promise<HierarquiaIds> {
   // Verificar cache primeiro - incluir regionalTexto na chave para evitar conflitos
   const cacheKey = `${divisaoTexto.toLowerCase()}|${regionalTexto?.toLowerCase() || ''}`;
-  if (cacheHierarquia.has(cacheKey)) {
-    return cacheHierarquia.get(cacheKey)!;
-  }
+  const cached = cacheHierarquia.get(cacheKey);
+  if (cached) return cached;
   
   console.log(`[HIERARQUIA] Buscando IDs para divisao="${divisaoTexto}" regional="${regionalTexto}"`);
   
@@ -302,10 +302,18 @@ Deno.serve(async (req) => {
   try {
     console.log('[admin-import-integrantes] Request received');
     
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!supabaseUrl || !supabaseServiceRoleKey) throw new Error('Configuração indisponível');
     
     const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
+
+    const token = req.headers.get('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!token) return new Response(JSON.stringify({ error: 'Sessão obrigatória' }),
+      { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    const { data: authData, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !authData.user) return new Response(JSON.stringify({ error: 'Sessão inválida' }),
+      { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     const requestSchema = z.object({
       admin_user_id: z.string().uuid('ID de admin inválido'),
@@ -373,6 +381,18 @@ afastados_ignorados: z.array(z.object({
     const parsedBody = await req.json();
     let { admin_user_id, novos, atualizados, reativados, removidos, promovidos, afastados_ignorados, transferencias_internas, user_grau, user_regional_id, user_divisao_id } = requestSchema.parse(parsedBody);
     const skipDeltas = parsedBody.skip_deltas === true;
+
+    if (admin_user_id !== authData.user.id) return new Response(JSON.stringify({ error: 'Usuário da operação não corresponde à sessão' }),
+      { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    const { data: perfilOperador, error: perfilError } = await supabase.from('profiles')
+      .select('grau,regional_id,divisao_id').eq('id', authData.user.id).maybeSingle();
+    if (perfilError || !perfilOperador) return new Response(JSON.stringify({ error: 'Perfil não encontrado' }),
+      { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    // Scope belongs to the validated session, never to caller-supplied hierarchy.
+    user_grau = perfilOperador.grau;
+    user_regional_id = perfilOperador.regional_id;
+    user_divisao_id = perfilOperador.divisao_id;
+    cacheHierarquia.clear();
 
     // Resolver escopo (lança se Grau V/VI sem ID)
     let escopo;
@@ -485,13 +505,17 @@ afastados_ignorados: z.array(z.object({
 
       const mapaHierarquia = new Map<number, { divisao_id: string | null; regional_id: string | null }>();
       if (allRegistroIds.size > 0) {
-        const { data: hierarquias } = await supabase
-          .from('integrantes_portal')
-          .select('registro_id, divisao_id, regional_id')
-          .in('registro_id', Array.from(allRegistroIds));
-        (hierarquias || []).forEach(h => mapaHierarquia.set(h.registro_id, {
-          divisao_id: h.divisao_id, regional_id: h.regional_id
-        }));
+        const ids = Array.from(allRegistroIds);
+        for (let inicio = 0; inicio < ids.length; inicio += 200) {
+          const { data: hierarquias, error } = await supabase
+            .from('integrantes_portal')
+            .select('registro_id, divisao_id, regional_id')
+            .in('registro_id', ids.slice(inicio, inicio + 200));
+          if (error) throw error;
+          (hierarquias || []).forEach(h => mapaHierarquia.set(h.registro_id, {
+            divisao_id: h.divisao_id, regional_id: h.regional_id
+          }));
+        }
       }
 
       const dentroDoEscopo = (registroId: number): boolean => {
@@ -522,11 +546,17 @@ afastados_ignorados: z.array(z.object({
         novosFiltrados = filtrados;
       }
 
-      atualizadosFiltrados = atualizados?.filter((a: any) => {
-        const ok = dentroDoEscopo(a.registro_id);
-        if (!ok) ignoradosPorEscopo.push(`Atualizado: ${a.nome_colete || a.registro_id}`);
-        return ok;
-      });
+      if (atualizados) {
+        atualizadosFiltrados = [];
+        for (const a of atualizados) {
+          const destino = a.divisao_texto
+            ? await buscarIdsHierarquia(supabase, a.divisao_texto, a.regional_texto)
+            : undefined;
+          const ok = podeAtualizarIntegrante(escopo, mapaHierarquia.get(a.registro_id), destino);
+          if (ok) atualizadosFiltrados.push(a);
+          else ignoradosPorEscopo.push(`Atualizado: ${a.nome_colete || a.registro_id}`);
+        }
+      }
       removidosFiltrados = removidos?.filter((r: any) => {
         const ok = dentroDoEscopo(r.registro_id);
         if (!ok) ignoradosPorEscopo.push(`Removido: ${r.nome_colete}`);
@@ -555,11 +585,28 @@ afastados_ignorados: z.array(z.object({
         reativadosFiltrados = filtradosReat;
       }
 
-      transferenciasFiltradas = transferencias_internas?.filter((t: any) => {
-        const ok = dentroDoEscopo(t.registro_id);
-        if (!ok) ignoradosPorEscopo.push(`Transferência: ${t.nome_colete}`);
-        return ok;
-      });
+      if (transferencias_internas) {
+        transferenciasFiltradas = [];
+        for (const t of transferencias_internas) {
+          let destino: HierarquiaIds | undefined;
+          if (t.nova_divisao_id) {
+            const { data: divisao, error } = await supabase.from('divisoes')
+              .select('id,regional_id').eq('id', t.nova_divisao_id).maybeSingle();
+            if (error) throw error;
+            if (divisao && (!t.nova_regional_id || t.nova_regional_id === divisao.regional_id)) {
+              destino = { divisao_id: divisao.id, regional_id: divisao.regional_id };
+            }
+          } else if (t.nova_regional_id) {
+            const { data: regional, error } = await supabase.from('regionais')
+              .select('id').eq('id', t.nova_regional_id).maybeSingle();
+            if (error) throw error;
+            if (regional) destino = { divisao_id: null, regional_id: regional.id };
+          }
+          const ok = podeAtualizarIntegrante(escopo, mapaHierarquia.get(t.registro_id), destino);
+          if (ok) transferenciasFiltradas.push(t);
+          else ignoradosPorEscopo.push(`Transferência: ${t.nome_colete}`);
+        }
+      }
 
       console.log(`[admin-import-integrantes] Escopo aplicado: ${ignoradosPorEscopo.length} registros ignorados fora do escopo`);
     }
@@ -574,7 +621,10 @@ afastados_ignorados: z.array(z.object({
     transferencias_internas = transferenciasFiltradas;
 
     // Validate every identity before any write, including previews from older clients.
-    const alteracoesIdentidade = [...(atualizados || []), ...(reativados || [])];
+    const alteracoesIdentidade = [
+      ...(atualizados || []), ...(reativados || []),
+      ...(transferencias_internas || []).map(t => ({ id: t.integrante_id, registro_id: t.registro_id })),
+    ];
     for (let inicio = 0; inicio < alteracoesIdentidade.length; inicio += 200) {
       const grupo = alteracoesIdentidade.slice(inicio, inicio + 200);
       const { data: existentes, error: identidadeError } = await supabase
@@ -1158,7 +1208,8 @@ afastados_ignorados: z.array(z.object({
         const { error: updateError } = await supabase
           .from('integrantes_portal')
           .update(updateData)
-          .eq('id', transferencia.integrante_id);
+          .eq('id', transferencia.integrante_id)
+          .eq('registro_id', transferencia.registro_id);
         
         if (updateError) {
           console.error('[admin-import-integrantes] Error updating transfer:', updateError);

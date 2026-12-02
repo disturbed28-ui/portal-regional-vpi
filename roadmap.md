@@ -1,3 +1,7 @@
+# Gestão ADM — transferência de entrada
+- [x] Gestão ADM (consolidação A+B), prévia compartilhada, importação administrativa, atualização/reativação/transferência explícita e histórico de movimentos revisados por leitura de código. Atualizações e transferências aceitam origem autorizada OU destino cadastrado no escopo; reativações/novos já usam destino, remoções preservam origem. Administração passou a comparar IDs globais; leitura de integrantes paginada. Sem novos jobs ou alteração de políticas.
+- [x] Função implantada; 18 testes passaram (entrada VP2→VP1, destino externo bloqueado, divisão, identidade e prévia). Sessão real de Marcelo/Comando atualizou somente Mathias 57371 para VP1/Extremo Sul SJC/Full VIII; leitura e auditoria confirmadas, tentativa de atribuir a operação a outro usuário bloqueada (403). Caminho Grau V validado em testes da regra, não em envio real com sessão Grau V. Falta publicar as mudanças da tela administrativa; correção da confirmação já vale no portal.
+
 # Agenda — restrição dos eventos especiais
 - [x] Garantir no servidor que Caveira/Lobo/Ursinho identificado na revisão também fique explícito no evento salvo, com metadado de restrição e cinco testes; funções implantadas.
 - [x] Corrigir o Pub Insano Caveira VP1 de 18/12 já criado: título e metadado atualizados no Google; conta sem vínculo Caveira recebeu o evento como oculto e nova criação foi barrada como duplicidade (409), sem criar outro evento.

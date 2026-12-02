@@ -115,7 +115,7 @@ export const useIntegrantes = (options?: UseIntegrantesOptions) => {
           instagram
         )
       `)
-      .order('nome_colete');
+      .order('nome_colete').order('id');
 
     if (options?.vinculado !== undefined) {
       query = query.eq('vinculado', options.vinculado);
@@ -130,7 +130,17 @@ export const useIntegrantes = (options?: UseIntegrantesOptions) => {
       query = query.ilike('nome_colete_ascii', `%${termoBusca}%`);
     }
 
-    const { data, error } = await query;
+    const data: any[] = [];
+    let error = null;
+    for (let inicio = 0; ; inicio += 1000) {
+      const pagina = await query.range(inicio, inicio + 999);
+      if (pagina.error) {
+        error = pagina.error;
+        break;
+      }
+      data.push(...(pagina.data || []));
+      if (!pagina.data || pagina.data.length < 1000) break;
+    }
 
     if (error) {
       console.error('Error fetching integrantes:', error);
