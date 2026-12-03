@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { buildWaMeLink } from "@/lib/whatsapp";
 import {
-  STATUS_LABEL, formatarNumeroPD, formatarDataHoraBR, podeCancelar, mensagemEncaminhamento, mensagemConclusao, assinaturaRegional,
+  STATUS_LABEL, formatarNumeroPD, formatarDataHoraBR, podeCancelar, podeConcluir, parecerConclusaoValido, mensagemEncaminhamento, mensagemEncerramento, assinaturaRegional,
   type PdStatus, type Envolvido,
 } from "@/lib/processoDisciplinar";
 import { PdConteudoView } from "./PdConteudoView";
@@ -39,7 +39,8 @@ export function PdDetalheDialog({ pdId, onClose }: { pdId: string | null; onClos
   const qc = useQueryClient();
   const [ocupado, setOcupado] = useState(false);
   const [versao, setVersao] = useState<(PdConteudo & { parecer: string }) | null>(null);
-  const [modal, setModal] = useState<"devolutiva" | "cancelar" | null>(null);
+  const [modal, setModal] = useState<"devolutiva" | "cancelar" | "concluir" | null>(null);
+  const [parecerConclusao, setParecerConclusao] = useState("");
   const [dev, setDev] = useState({ decisao: "", acao: "", observacoes: "" });
   const [justificativa, setJustificativa] = useState("");
   const [linkEmissor, setLinkEmissor] = useState<string | null>(null);
@@ -103,7 +104,7 @@ export function PdDetalheDialog({ pdId, onClose }: { pdId: string | null; onClos
     } else setVersao(null);
   }, [pd?.id, pd?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { setLinkEmissor(null); setLinkCmd(null); }, [pdId]);
+  useEffect(() => { setLinkEmissor(null); setLinkCmd(null); setModal(null); setParecerConclusao(""); }, [pdId]);
 
   const gerarVersao = async () => {
     if (!pdId || ocupado) return;
@@ -163,8 +164,12 @@ export function PdDetalheDialog({ pdId, onClose }: { pdId: string | null; onClos
   };
 
   const concluir = async () => {
-    if (!(await acao("concluir"))) return;
-    const msg = mensagemConclusao(numero, pd.titulo, pd.devolutiva_decisao ?? "", pd.devolutiva_acao ?? "", pd.devolutiva_observacoes);
+    if (ocupado || !parecerConclusaoValido(parecerConclusao)) return;
+    const salvo = await acao("concluir", { parecer: parecerConclusao.trim() });
+    if (!salvo) return;
+    setModal(null);
+    setLinkCmd(null);
+    const msg = mensagemEncerramento(numero, salvo.titulo, salvo.conclusao_parecer ?? "", salvo.conclusao_por_nome);
     const { data: perfil } = await supabase.from("profiles").select("telefone").eq("id", pd.autor_profile_id).maybeSingle();
     setLinkEmissor((perfil?.telefone && buildWaMeLink(perfil.telefone, msg)) || linkSemNumero(msg));
     toast.success("PD concluído", toast6);
@@ -243,6 +248,14 @@ export function PdDetalheDialog({ pdId, onClose }: { pdId: string | null; onClos
             </Secao>
           )}
 
+          {status === "concluido" && pd.conclusao_parecer && (
+            <Secao titulo="Conclusão do processo" icon={CheckCircle2}>
+              <p className="whitespace-pre-wrap break-words text-sm">{pd.conclusao_parecer}</p>
+              <p className="break-words text-xs text-muted-foreground">Responsável: {pd.conclusao_por_nome} · {formatarDataHoraBR(pd.concluido_em)}</p>
+              {pd.conclusao_etapa && <p className="text-xs text-muted-foreground">Etapa do encerramento: {STATUS_LABEL[pd.conclusao_etapa as PdStatus]}</p>}
+            </Secao>
+          )}
+
           {podeTratar && (
             <div className="grid gap-2">
               {(status === "emitido" || status === "em_analise") && (
@@ -258,9 +271,12 @@ export function PdDetalheDialog({ pdId, onClose }: { pdId: string | null; onClos
                   <ClipboardCheck className="h-4 w-4" />{pd.devolutiva_decisao ? "Editar devolutiva" : "Registrar devolutiva"}
                 </Button>
               )}
-              {status === "aguardando_cmd" && pd.devolutiva_decisao && (
-                <Button size="lg" className="gap-2" disabled={ocupado} onClick={concluir}>
-                  <CheckCircle2 className="h-4 w-4" />Concluir PD
+              {podeConcluir(status, podeTratar) && (
+                <Button size="lg" className="gap-2" disabled={ocupado} onClick={() => {
+                  setParecerConclusao(pd.devolutiva_decisao ? [pd.devolutiva_decisao, pd.devolutiva_acao, pd.devolutiva_observacoes].filter(Boolean).join("\n\n") : "");
+                  setModal("concluir");
+                }}>
+                  <CheckCircle2 className="h-4 w-4" />Concluir PD com parecer
                 </Button>
               )}
               {podeCancelar(status, podeTratar) && (
@@ -282,6 +298,22 @@ export function PdDetalheDialog({ pdId, onClose }: { pdId: string | null; onClos
             </ol>
           </Secao>
         </div>
+
+        <Dialog open={modal === "concluir"} onOpenChange={(o) => !o && !ocupado && setModal(null)}>
+          <DialogContent className="max-h-[92vh] w-[98vw] max-w-lg overflow-y-auto">
+            <DialogHeader><DialogTitle>Concluir {numero}</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">O processo será encerrado como Concluído, sem necessidade de encaminhamento a outra esfera. O parecer, o responsável e a data ficarão registrados no histórico.</p>
+              <div className="space-y-1">
+                <Label htmlFor="pd-parecer-conclusao">Parecer de conclusão *</Label>
+                <Textarea id="pd-parecer-conclusao" rows={6} value={parecerConclusao} disabled={ocupado} onChange={(e) => setParecerConclusao(e.target.value)} />
+              </div>
+              <Button size="lg" className="w-full gap-2" disabled={ocupado || !parecerConclusaoValido(parecerConclusao)} onClick={concluir}>
+                <CheckCircle2 className="h-4 w-4" />{ocupado ? "Concluindo…" : "Confirmar conclusão"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         <Dialog open={modal === "devolutiva"} onOpenChange={(o) => !o && setModal(null)}>
           <DialogContent className="w-[98vw] max-w-lg">

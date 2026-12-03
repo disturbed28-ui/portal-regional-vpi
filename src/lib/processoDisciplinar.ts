@@ -45,6 +45,18 @@ export function podeCancelar(status: PdStatus, podeTratar: boolean): boolean {
   return podeTratar;
 }
 
+export function podeConcluir(status: PdStatus, podeTratar: boolean): boolean {
+  return podeTratar && STATUS_EM_ANDAMENTO.includes(status);
+}
+
+export function parecerConclusaoValido(parecer: string): boolean {
+  return parecer.trim().length > 0;
+}
+
+export function mensagemEncerramento(numero: string, titulo: string, parecer: string, responsavel: string | null): string {
+  return `✅ *${numero} – CONCLUÍDO*\n*Ocorrência:* ${titulo}\n\n*Parecer de conclusão:*\n${parecer}\n\n*Responsável:* ${responsavel ?? "-"}`;
+}
+
 export function podeDescartarRascunho(status: PdStatus, ehAutor: boolean): boolean {
   return status === "rascunho" && ehAutor;
 }

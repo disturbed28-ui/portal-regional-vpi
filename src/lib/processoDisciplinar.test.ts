@@ -1,6 +1,26 @@
 // @ts-expect-error bun test runtime
 import { describe, expect, it } from "bun:test";
-import { formatarNumeroPD, podeCancelar, podeDescartarRascunho, mensagemEncaminhamento, parecerAssinado } from "./processoDisciplinar";
+import { formatarNumeroPD, podeCancelar, podeConcluir, parecerConclusaoValido, podeDescartarRascunho, mensagemEncaminhamento, parecerAssinado } from "./processoDisciplinar";
+
+describe("conclusão com parecer", () => {
+  for (const status of ["emitido", "em_analise", "versao_regional", "aguardando_cmd"] as const) {
+    it(`permite concluir em ${status} sem exigir devolutiva do CMD`, () => {
+      expect(podeConcluir(status, true)).toBe(true);
+    });
+  }
+  it("não libera conclusão para quem não pode tratar", () => {
+    expect(podeConcluir("em_analise", false)).toBe(false);
+  });
+  it("não conclui rascunhos ou processos já encerrados", () => {
+    expect(podeConcluir("rascunho", true)).toBe(false);
+    expect(podeConcluir("concluido", true)).toBe(false);
+    expect(podeConcluir("cancelado", true)).toBe(false);
+  });
+  it("exige um parecer não vazio", () => {
+    expect(parecerConclusaoValido(" \n ")).toBe(false);
+    expect(parecerConclusaoValido("Conciliação realizada em comum acordo entre todas as partes.")).toBe(true);
+  });
+});
 
 describe("numeração do PD", () => {
   it("formata como PD 001/2026", () => {

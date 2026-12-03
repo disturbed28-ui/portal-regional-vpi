@@ -3040,6 +3040,10 @@ export type Database = {
           cancelamento_justificativa: string | null
           conciliacao_descricao: string | null
           concluido_em: string | null
+          conclusao_etapa: string | null
+          conclusao_parecer: string | null
+          conclusao_por_nome: string | null
+          conclusao_por_profile_id: string | null
           created_at: string
           data_ocorrencia: string
           descricao: string
@@ -3086,6 +3090,10 @@ export type Database = {
           cancelamento_justificativa?: string | null
           conciliacao_descricao?: string | null
           concluido_em?: string | null
+          conclusao_etapa?: string | null
+          conclusao_parecer?: string | null
+          conclusao_por_nome?: string | null
+          conclusao_por_profile_id?: string | null
           created_at?: string
           data_ocorrencia: string
           descricao: string
@@ -3131,6 +3139,10 @@ export type Database = {
           cancelamento_justificativa?: string | null
           conciliacao_descricao?: string | null
           concluido_em?: string | null
+          conclusao_etapa?: string | null
+          conclusao_parecer?: string | null
+          conclusao_por_nome?: string | null
+          conclusao_por_profile_id?: string | null
           created_at?: string
           data_ocorrencia?: string
           descricao?: string
@@ -4567,6 +4579,10 @@ export type Database = {
           cancelamento_justificativa: string | null
           conciliacao_descricao: string | null
           concluido_em: string | null
+          conclusao_etapa: string | null
+          conclusao_parecer: string | null
+          conclusao_por_nome: string | null
+          conclusao_por_profile_id: string | null
           created_at: string
           data_ocorrencia: string
           descricao: string
