@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDestaqueSolicitacao } from '@/hooks/useDestaqueSolicitacao';
 import { Card, CardContent } from '@/components/ui/card';
 import { Loader2, ClipboardCheck, Inbox } from 'lucide-react';
 import { useAprovacoesPendentes } from '@/hooks/useAprovacoesPendentes';
@@ -20,6 +21,7 @@ export function AprovacoesPendentes({ userId, readOnly = false }: AprovacoesPend
   const { profile } = useProfile(userId);
   const remetenteNome = profile?.nome_colete || profile?.name || null;
   const notificacaoFluxo = useNotificacaoAprovacaoFluxo('treinamento', remetenteNome);
+  const destaqueId = useDestaqueSolicitacao((solicitacoes ?? []).map((s) => s.id));
   const [rejeicaoModal, setRejeicaoModal] = useState<{
     open: boolean;
     aprovacaoId: string;
@@ -123,6 +125,11 @@ export function AprovacoesPendentes({ userId, readOnly = false }: AprovacoesPend
 
         <div className="space-y-4">
           {solicitacoes.map((solicitacao) => (
+            <div
+              key={solicitacao.id}
+              id={`solicitacao-${solicitacao.id}`}
+              className={destaqueId === solicitacao.id ? 'rounded-lg ring-2 ring-primary ring-offset-2 scroll-mt-24' : 'scroll-mt-24'}
+            >
             <CardAprovacaoTreinamento
               key={solicitacao.id}
               solicitacao={solicitacao}
@@ -133,6 +140,7 @@ export function AprovacoesPendentes({ userId, readOnly = false }: AprovacoesPend
               operando={operando}
               readOnly={readOnly}
             />
+            </div>
           ))}
         </div>
       </div>

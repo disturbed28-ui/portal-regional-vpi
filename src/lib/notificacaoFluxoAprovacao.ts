@@ -193,6 +193,7 @@ export async function resolverNotificacaoFluxo(
         total_etapas: lista.length,
         tipo_aprovador:
           LABEL_TIPO_APROVADOR[pendente.tipo_aprovador] ?? pendente.tipo_aprovador,
+        link_aprovacao: `https://vp1.app.br/gestao-adm?mainTab=${tipo}&subTab=pendentes&solicitacao=${solicitacaoId}`,
       },
       divisaoId: integrante?.divisao_id ?? null,
       regionalId: integrante?.regional_id ?? null,
