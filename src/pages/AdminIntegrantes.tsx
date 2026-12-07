@@ -336,6 +336,7 @@ const { ultimaCargaInfo, devedoresAtivos } = useMensalidades();
             caveira: item.caveira || false,
             caveira_suplente: item.caveira_suplente || false,
             batedor: item.batedor || false,
+            socorrista: item.socorrista,
             ursinho: item.ursinho || false,
             lobo: item.lobo || false,
             tem_moto: item.tem_moto || false,
@@ -384,6 +385,7 @@ const { ultimaCargaInfo, devedoresAtivos } = useMensalidades();
             caveira: item.novo.caveira || false,
             caveira_suplente: item.novo.caveira_suplente || false,
             batedor: item.novo.batedor || false,
+            socorrista: item.novo.socorrista,
             ursinho: item.novo.ursinho || false,
             lobo: item.novo.lobo || false,
             tem_moto: item.novo.tem_moto || false,
@@ -642,6 +644,7 @@ const { ultimaCargaInfo, devedoresAtivos } = useMensalidades();
       { key: 'caveira', antigoKey: 'caveira', novoKey: 'caveira' },
       { key: 'caveira_suplente', antigoKey: 'caveira_suplente', novoKey: 'caveira_suplente' },
       { key: 'batedor', antigoKey: 'batedor', novoKey: 'batedor' },
+      { key: 'socorrista', antigoKey: 'socorrista', novoKey: 'socorrista' },
       { key: 'ursinho', antigoKey: 'ursinho', novoKey: 'ursinho' },
       { key: 'lobo', antigoKey: 'lobo', novoKey: 'lobo' },
       { key: 'combate_insano', antigoKey: 'combate_insano', novoKey: 'combate_insano' },
@@ -649,6 +652,7 @@ const { ultimaCargaInfo, devedoresAtivos } = useMensalidades();
     ];
     
     campos.forEach(campo => {
+      if (campo.key === 'socorrista' && novo.socorrista === undefined) return;
       const valorAntigo = (antigo as any)[campo.antigoKey];
       const valorNovo = (novo as any)[campo.novoKey] ?? null;
       

@@ -1,3 +1,4 @@
+import { registrarSocorrista } from '../../supabase/functions/_shared/socorristas';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -14,6 +15,7 @@ export interface DivisaoRelatorio {
   sgt_armas: number;
   combate_insano: number;
   batedores: number;
+  socorristas: number;
   caveiras: number;
   caveiras_suplentes: number;
   lobos: number;
@@ -22,6 +24,7 @@ export interface DivisaoRelatorio {
   nomes_sgt_armas: string[];
   nomes_combate_insano: string[];
   nomes_batedores: string[];
+  nomes_socorristas: string[];
   nomes_caveiras: string[];
   nomes_caveiras_suplentes: string[];
   nomes_lobos: string[];
@@ -40,6 +43,7 @@ export interface TotaisRelatorio {
   sgt_armas: number;
   combate_insano: number;
   batedores: number;
+  socorristas: number;
   caveiras: number;
   caveiras_suplentes: number;
   lobos: number;
@@ -90,7 +94,13 @@ export const useRelatorioData = (regionalTexto?: string) => {
         queryAtual = queryAtual.eq('regional_texto', regionalTexto);
       }
 
-      const { data: integrantesAtuais = [] } = await queryAtual;
+      const integrantesAtuais = [];
+      for (let inicio = 0; ; inicio += 1000) {
+        const { data, error } = await queryAtual.order('id').range(inicio, inicio + 999);
+        if (error) throw error;
+        integrantesAtuais.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
 
       // 4. Buscar apenas mensalidades ATIVAS e NÃO LIQUIDADAS
       const { data: mensalidadesData = [] } = await supabase
@@ -150,6 +160,7 @@ export const useRelatorioData = (regionalTexto?: string) => {
           sgt_armas: 0,
           combate_insano: 0,
             batedores: 0,
+            socorristas: 0,
             caveiras: 0,
             caveiras_suplentes: 0,
             lobos: 0,
@@ -158,6 +169,7 @@ export const useRelatorioData = (regionalTexto?: string) => {
             nomes_sgt_armas: [],
             nomes_combate_insano: [],
             nomes_batedores: [],
+            nomes_socorristas: [],
             nomes_caveiras: [],
             nomes_caveiras_suplentes: [],
             nomes_lobos: [],
@@ -182,6 +194,7 @@ export const useRelatorioData = (regionalTexto?: string) => {
         if (integrante.sgt_armas) { divisaoData.sgt_armas++; divisaoData.nomes_sgt_armas.push(nome); }
         if (integrante.combate_insano) { divisaoData.combate_insano++; divisaoData.nomes_combate_insano.push(nome); }
         if (integrante.batedor) { divisaoData.batedores++; divisaoData.nomes_batedores.push(nome); }
+        registrarSocorrista(divisaoData, integrante);
         if (integrante.caveira) { divisaoData.caveiras++; divisaoData.nomes_caveiras.push(nome); }
         if (integrante.caveira_suplente) { divisaoData.caveiras_suplentes++; divisaoData.nomes_caveiras_suplentes.push(nome); }
         if (integrante.lobo) { divisaoData.lobos++; divisaoData.nomes_lobos.push(nome); }
@@ -216,6 +229,7 @@ export const useRelatorioData = (regionalTexto?: string) => {
             sgt_armas: 0,
             combate_insano: 0,
             batedores: 0,
+            socorristas: 0,
             caveiras: 0,
             caveiras_suplentes: 0,
             lobos: 0,
@@ -224,6 +238,7 @@ export const useRelatorioData = (regionalTexto?: string) => {
             nomes_sgt_armas: [],
             nomes_combate_insano: [],
             nomes_batedores: [],
+            nomes_socorristas: [],
             nomes_caveiras: [],
             nomes_caveiras_suplentes: [],
             nomes_lobos: [],
@@ -298,6 +313,7 @@ export const useRelatorioData = (regionalTexto?: string) => {
         sgt_armas: acc.sgt_armas + div.sgt_armas,
         combate_insano: acc.combate_insano + div.combate_insano,
           batedores: acc.batedores + div.batedores,
+          socorristas: acc.socorristas + div.socorristas,
           caveiras: acc.caveiras + div.caveiras,
           caveiras_suplentes: acc.caveiras_suplentes + div.caveiras_suplentes,
           lobos: acc.lobos + div.lobos,
@@ -316,6 +332,7 @@ export const useRelatorioData = (regionalTexto?: string) => {
         sgt_armas: 0,
         combate_insano: 0,
           batedores: 0,
+          socorristas: 0,
           caveiras: 0,
           caveiras_suplentes: 0,
           lobos: 0,

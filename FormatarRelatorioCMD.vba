@@ -74,6 +74,7 @@ Do While linhaAtual <= ultimaLinha
         InStr(tituloBloco, "CONFLITOS") > 0 Or _
         InStr(tituloBloco, "AÇÕES SOCIAIS") > 0 Or _
         InStr(tituloBloco, "BATEDORES") > 0 Or _
+        InStr(tituloBloco, "SOCORRISTAS") > 0 Or _
         InStr(tituloBloco, "CAVEIRAS") > 0 Or _
         InStr(tituloBloco, "SGT ARMAS") > 0 Or _
         InStr(tituloBloco, "COMBATE") > 0 Or _
@@ -124,6 +125,7 @@ Do While linhaAtual <= ultimaLinha
                     InStr(proximoTexto, "CONFLITOS") > 0 Or _
                     InStr(proximoTexto, "AÇÕES SOCIAIS") > 0 Or _
                     InStr(proximoTexto, "BATEDORES") > 0 Or _
+                    InStr(proximoTexto, "SOCORRISTAS") > 0 Or _
                     InStr(proximoTexto, "CAVEIRAS") > 0 Or _
                     InStr(proximoTexto, "SGT ARMAS") > 0 Or _
                     InStr(proximoTexto, "COMBATE") > 0) And linhaFim > linhaInicio + 1 Then
@@ -150,7 +152,7 @@ Do While linhaAtual <= ultimaLinha
                 ' FORMATAR LINHA TOTAL (última linha do bloco)
                 Dim linhaTotalTexto As String
                 linhaTotalTexto = Trim(UCase(ws.Cells(linhaFim, 1).Value))
-                If linhaTotalTexto = "TOTAL" Or InStr(linhaTotalTexto, "SEM ") > 0 Then
+                If linhaTotalTexto = "TOTAL" Or linhaTotalTexto = "TOTAL GERAL" Or InStr(linhaTotalTexto, "SEM ") > 0 Then
                     With ws.Range(ws.Cells(linhaFim, 1), ws.Cells(linhaFim, ultimaColuna))
                         .Font.Bold = True
                         .Borders(xlEdgeTop).Weight = xlMedium
@@ -158,6 +160,14 @@ Do While linhaAtual <= ultimaLinha
                 End If
             End If
             
+            If tituloBloco = "SOCORRISTAS" Then
+                With ws.Range(ws.Cells(linhaInicio, 2), ws.Cells(linhaFim, 7))
+                    .WrapText = True
+                    .VerticalAlignment = xlTop
+                End With
+                ws.Rows(linhaInicio & ":" & linhaFim).AutoFit
+            End If
+
             ' Pular para depois do bloco
             linhaAtual = linhaFim + 2
         Else

@@ -27,6 +27,7 @@ interface IntegranteDetalheModalProps {
     caveira: boolean | null;
     caveira_suplente: boolean | null;
     batedor: boolean | null;
+    socorrista?: boolean | null;
     lobo: boolean | null;
     ursinho: boolean | null;
     combate_insano: boolean | null;
@@ -48,6 +49,7 @@ export const IntegranteDetalheModal = ({ open, onOpenChange, integrante }: Integ
     { key: 'caveira', label: 'Caveira', value: integrante.caveira },
     { key: 'caveira_suplente', label: 'Caveira Suplente', value: integrante.caveira_suplente },
     { key: 'batedor', label: 'Batedor', value: integrante.batedor },
+    { key: 'socorrista', label: 'Socorrista', value: integrante.socorrista },
     { key: 'lobo', label: 'Lobo', value: integrante.lobo },
     { key: 'ursinho', label: 'Ursinho', value: integrante.ursinho },
     { key: 'combate_insano', label: 'Combate Insano', value: integrante.combate_insano },

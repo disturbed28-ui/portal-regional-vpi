@@ -70,6 +70,7 @@ const getLabelCampo = (campo: string): string => {
     caveira: 'Caveira',
     caveira_suplente: 'Caveira Suplente',
     batedor: 'Batedor',
+    socorrista: 'Socorrista',
     ursinho: 'Ursinho',
     lobo: 'Lobo',
     combate_insano: 'Combate Insano',

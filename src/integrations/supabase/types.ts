@@ -2224,6 +2224,7 @@ export type Database = {
           regional_texto: string
           registro_id: number
           sgt_armas: boolean | null
+          socorrista: boolean
           tem_carro: boolean | null
           tem_moto: boolean | null
           updated_at: string | null
@@ -2264,6 +2265,7 @@ export type Database = {
           regional_texto: string
           registro_id: number
           sgt_armas?: boolean | null
+          socorrista?: boolean
           tem_carro?: boolean | null
           tem_moto?: boolean | null
           updated_at?: string | null
@@ -2303,6 +2305,7 @@ export type Database = {
           regional_texto?: string
           registro_id?: number
           sgt_armas?: boolean | null
+          socorrista?: boolean
           tem_carro?: boolean | null
           tem_moto?: boolean | null
           updated_at?: string | null

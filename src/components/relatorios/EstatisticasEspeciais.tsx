@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DivisaoRelatorio, TotaisRelatorio } from '@/hooks/useRelatorioData';
-import { Car, Bike, User, ShieldCheck, Swords, Skull, HardHat } from 'lucide-react';
+import { Car, Bike, User, ShieldCheck, Swords, Skull, HardHat, HeartPulse } from 'lucide-react';
 import { LoboIcon } from '@/components/icons/LoboIcon';
 import { UrsinhoIcon } from '@/components/icons/UrsinhoIcon';
 
@@ -149,6 +149,20 @@ export const EstatisticasEspeciais = ({ divisoes, totais }: EstatisticasEspeciai
           />
         </CardContent>
       </Card>
+
+      <section className="space-y-4 border-t border-border pt-6">
+        <h3 className="flex items-center gap-2 text-xl font-semibold"><HeartPulse className="h-5 w-5" />Socorristas</h3>
+        <div className="hidden md:block">
+          <TabelaNomesQuantidade divisoes={divisoes} totalRegional={totais.socorristas} campoNomes="nomes_socorristas" campoQtd="socorristas" />
+        </div>
+        <div className="space-y-3 md:hidden">
+          {divisoes.map(divisao => <div key={divisao.nome} className="border-b border-border pb-3">
+            <div className="flex items-start justify-between gap-3"><h4 className="min-w-0 break-words font-medium">{divisao.nome}</h4><span className="shrink-0 font-semibold">{divisao.socorristas}</span></div>
+            <p className="mt-1 break-words text-sm text-muted-foreground">{formatarNomes(divisao.nomes_socorristas)}</p>
+          </div>)}
+          <p className="flex justify-between gap-3 font-bold"><span>TOTAL REGIONAL</span><span>{totais.socorristas}</span></p>
+        </div>
+      </section>
 
       {/* Caveiras */}
       <Card>

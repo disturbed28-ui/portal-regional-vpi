@@ -698,14 +698,17 @@ const FormularioRelatorioSemanal = () => {
       const divisaoNormalizada = normalizeText(divisaoSelecionada.nome);
 
       // Buscar integrantes ativos
-      const { data: integrantesDivisao, error } = await supabase
-        .from("integrantes_portal")
-        .select("*")
-        .eq("ativo", true);
-
-      if (error) {
-        console.error("Erro ao carregar estatísticas:", error);
-        return;
+      const integrantesDivisao = [];
+      for (let inicio = 0; ; inicio += 1000) {
+        const { data, error } = await supabase.from("integrantes_portal").select("*")
+          .eq("ativo", true).eq("regional_id", divisaoSelecionada.regional_id)
+          .order("id").range(inicio, inicio + 999);
+        if (error) {
+          console.error("Erro ao carregar estatísticas:", error);
+          return;
+        }
+        integrantesDivisao.push(...(data || []));
+        if (!data || data.length < 1000) break;
       }
 
       // Buscar afastados ativos
@@ -716,7 +719,9 @@ const FormularioRelatorioSemanal = () => {
 
       // Filtrar por divisão usando normalização
       const integrantesFiltrados =
-        integrantesDivisao?.filter((i) => normalizeText(i.divisao_texto) === divisaoNormalizada) || [];
+        integrantesDivisao.filter((i) => i.divisao_id
+          ? i.divisao_id === divisaoSelecionada.id
+          : normalizeText(i.divisao_texto) === divisaoNormalizada);
 
       const afastadosFiltrados = afastados?.filter((a) => normalizeText(a.divisao_texto) === divisaoNormalizada) || [];
 
@@ -743,6 +748,8 @@ const FormularioRelatorioSemanal = () => {
         total_caveiras: integrantesFiltrados.filter((i) => i.caveira).length,
         total_suplentes_caveira: integrantesFiltrados.filter((i) => i.caveira_suplente).length,
         total_batedores: integrantesFiltrados.filter((i) => i.batedor).length,
+        total_socorristas: integrantesFiltrados.filter((i) => i.ativo && i.socorrista).length,
+        nomes_socorristas: integrantesFiltrados.filter((i) => i.ativo && i.socorrista).map(i => i.nome_colete),
         total_lobos: integrantesFiltrados.filter((i) => i.lobo).length,
         total_ursos: integrantesFiltrados.filter((i) => i.ursinho).length,
         total_tem_moto: integrantesFiltrados.filter((i) => i.tem_moto).length,
@@ -1849,6 +1856,7 @@ const FormularioRelatorioSemanal = () => {
               <div>Caveiras: {estatisticas.total_caveiras}</div>
               <div>Suplentes: {estatisticas.total_suplentes_caveira}</div>
               <div>Batedores: {estatisticas.total_batedores}</div>
+              <div className="break-words">Socorristas: {estatisticas.total_socorristas} — {estatisticas.nomes_socorristas?.join(", ") || "-"}</div>
               <div>Lobos: {estatisticas.total_lobos}</div>
               <div>Ursos: {estatisticas.total_ursos}</div>
               <div>Com Moto: {estatisticas.total_tem_moto}</div>

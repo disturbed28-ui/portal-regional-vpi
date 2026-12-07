@@ -1,3 +1,4 @@
+import { lerSocorrista } from '../../supabase/functions/_shared/socorristas';
 import * as XLSX from 'xlsx';
 import { IntegrantePortal } from '@/hooks/useIntegrantes';
 
@@ -29,6 +30,7 @@ export interface ExcelIntegrante {
   caveira?: boolean;
   caveira_suplente?: boolean;
   batedor?: boolean;
+  socorrista?: boolean;
   ursinho?: boolean;
   lobo?: boolean;
   tem_moto?: boolean;
@@ -126,7 +128,7 @@ export const parseExcelFile = async (file: File): Promise<ExcelIntegrante[]> => 
         const workbook = XLSX.read(data, { type: 'binary' });
         const sheetName = workbook.SheetNames[0];
         const sheet = workbook.Sheets[sheetName];
-        const jsonData = XLSX.utils.sheet_to_json(sheet);
+        const jsonData = XLSX.utils.sheet_to_json(sheet, { defval: '' });
 
         // Log das colunas disponíveis no Excel
         if (jsonData.length > 0) {
@@ -245,6 +247,7 @@ export const parseExcelFile = async (file: File): Promise<ExcelIntegrante[]> => 
             caveira: converterBool(findColumnValue(row, 'Caveira', 'caveira')),
             caveira_suplente: converterBool(findColumnValue(row, 'CaveiraSuplente', 'caveira_suplente')),
             batedor: converterBool(findColumnValue(row, 'Batedor', 'batedor')),
+            socorrista: lerSocorrista(row),
             ursinho: converterBool(findColumnValue(row, 'Ursinho', 'ursinho')),
             lobo: converterBool(findColumnValue(row, 'Lobo', 'lobo')),
             tem_moto: converterBool(findColumnValue(row, 'TemMoto', 'tem_moto')),
@@ -368,11 +371,12 @@ export function listarMudancasIntegrante(antigo: any, novo: ExcelIntegrante): Mu
   }
   const flags: [string, string][] = [
     ['Sgt. Armas', 'sgt_armas'], ['Caveira', 'caveira'], ['Caveira suplente', 'caveira_suplente'],
-    ['Batedor', 'batedor'], ['Ursinho', 'ursinho'], ['Lobo', 'lobo'],
+    ['Batedor', 'batedor'], ['Socorrista', 'socorrista'], ['Ursinho', 'ursinho'], ['Lobo', 'lobo'],
     ['Tem moto', 'tem_moto'], ['Tem carro', 'tem_carro'],
   ];
   for (const [label, k] of flags) {
-    const a = antigo[k];
+    if (k === 'socorrista' && novo.socorrista === undefined) continue;
+    const a = k === 'socorrista' ? Boolean(antigo[k]) : antigo[k];
     const n = (novo as any)[k] || false;
     if (a !== n) out.push({ label, anterior: simNao(a), novo: simNao(n) });
   }

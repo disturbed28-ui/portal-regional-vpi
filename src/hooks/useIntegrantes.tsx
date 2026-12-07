@@ -27,6 +27,7 @@ export interface IntegrantePortal {
   caveira: boolean;
   caveira_suplente: boolean;
   batedor: boolean;
+  socorrista?: boolean;
   ursinho: boolean;
   lobo: boolean;
   tem_moto: boolean;

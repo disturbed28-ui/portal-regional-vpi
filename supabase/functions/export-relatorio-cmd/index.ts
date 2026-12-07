@@ -1,3 +1,4 @@
+import { registrarSocorrista, linhasSocorristas } from '../_shared/socorristas.ts';
 import { movimentosMensaisRegionalCMD, totaisEfetivosRegionalCMD } from '../_shared/resumo-movimentacoes-cmd.ts';
 import ExcelJS from 'npm:exceljs@4.4.0';
 import { corsHeaders } from '../_shared/cors.ts';
@@ -36,6 +37,7 @@ interface DadosIntegrantesAtivos {
     sgt_armas: number;
     combate_insano: number;
     batedores: number;
+    socorristas: number;
     caveiras: number;
     caveiras_suplentes: number;
     lobos: number;
@@ -45,6 +47,7 @@ interface DadosIntegrantesAtivos {
     nomes_lobos: string[];
     nomes_ursinhos: string[];
     nomes_batedores: string[];
+    nomes_socorristas: string[];
     nomes_sgt_armas: string[];
     nomes_combate_insano: string[];
   };
@@ -191,13 +194,15 @@ async function fetchDadosRelatorio(
   }
 
   // 5. Buscar integrantes ATIVOS da regional (dados em tempo real)
-  const { data: integrantesAtivos, error: integrantesError } = await supabase
-    .from('integrantes_portal')
-    .select('id, registro_id, nome_colete, divisao_texto, tem_moto, tem_carro, sgt_armas, combate_insano, batedor, caveira, caveira_suplente, lobo, ursinho')
-    .eq('ativo', true)
-    .eq('regional_id', regional_id);
-
-  if (integrantesError) throw new Error(`Erro ao buscar integrantes: ${integrantesError.message}`);
+  const integrantesAtivos = [];
+  for (let inicio = 0; ; inicio += 1000) {
+    const { data, error } = await supabase.from('integrantes_portal')
+      .select('id, registro_id, nome_colete, divisao_id, divisao_texto, ativo, socorrista, tem_moto, tem_carro, sgt_armas, combate_insano, batedor, caveira, caveira_suplente, lobo, ursinho')
+      .eq('ativo', true).eq('regional_id', regional_id).order('id').range(inicio, inicio + 999);
+    if (error) throw new Error(`Erro ao buscar integrantes: ${error.message}`);
+    integrantesAtivos.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
 
   // Mapas auxiliares para resolução de número de integrante (registro_id)
   const mapIntegranteIdToRegistro = new Map<string, number>();
@@ -230,16 +235,17 @@ async function fetchDadosRelatorio(
   let totalGeralAtivos = 0;
 
   (integrantesAtivos || []).forEach(integrante => {
-    const divisaoChave = integrante.divisao_texto; // JÁ está MAIÚSCULO sem acentos
+    const divisaoAtual = divisoes?.find(d => d.id === integrante.divisao_id);
+    const divisaoChave = divisaoAtual ? (divisaoAtual.nome_ascii || divisaoAtual.nome.toUpperCase()) : integrante.divisao_texto;
     if (!dadosIntegrantesAtivos[divisaoChave]) {
       dadosIntegrantesAtivos[divisaoChave] = {
         total: 0, moto: 0, carro: 0, sem_veiculo: 0,
-        sgt_armas: 0, combate_insano: 0, batedores: 0,
+        sgt_armas: 0, combate_insano: 0, batedores: 0, socorristas: 0,
         caveiras: 0, caveiras_suplentes: 0,
         lobos: 0, ursinhos: 0,
         nomes_caveiras: [], nomes_caveiras_suplentes: [],
         nomes_lobos: [], nomes_ursinhos: [],
-        nomes_batedores: [], nomes_sgt_armas: [], nomes_combate_insano: [],
+        nomes_batedores: [], nomes_sgt_armas: [], nomes_combate_insano: [], nomes_socorristas: [],
       };
     }
     
@@ -256,6 +262,7 @@ async function fetchDadosRelatorio(
     if (integrante.sgt_armas) { stats.sgt_armas++; stats.nomes_sgt_armas.push(integrante.nome_colete); }
     if (integrante.combate_insano) { stats.combate_insano++; stats.nomes_combate_insano.push(integrante.nome_colete); }
     if (integrante.batedor) { stats.batedores++; stats.nomes_batedores.push(integrante.nome_colete); }
+    registrarSocorrista(stats, integrante);
     if (integrante.caveira) { stats.caveiras++; stats.nomes_caveiras.push(integrante.nome_colete); }
     if (integrante.caveira_suplente) { stats.caveiras_suplentes++; stats.nomes_caveiras_suplentes.push(integrante.nome_colete); }
     if (integrante.lobo) { stats.lobos++; stats.nomes_lobos.push(integrante.nome_colete); }
@@ -684,6 +691,24 @@ function adicionarBlocoBatedores(wsData: any[][], dados: DadosRelatorio, row: nu
   return row;
 }
 
+function adicionarBlocoSocorristas(wsData: any[][], dados: DadosRelatorio, row: number): number {
+  wsData[row++] = ['SOCORRISTAS'];
+  wsData[row++] = ['Divisão', 'Nomes', '', '', '', '', '', 'Subtotal'];
+  const primeiraLinha = row + 1;
+  const grupos = dados.divisoes.map(div => {
+    const chave = (dados.mapNomeParaNomeAscii.get(div.divisao_nome) || div.divisao_nome).toUpperCase();
+    return { nome: div.divisao_nome, nomes_socorristas: dados.dados_integrantes_ativos[chave]?.nomes_socorristas || [] };
+  });
+  for (const [divisao, nomes, quantidade] of linhasSocorristas(grupos)) {
+    wsData[row++] = [divisao, nomes, '', '', '', '', '', quantidade];
+  }
+  const ultimaLinha = row;
+  wsData[row++] = ['TOTAL GERAL', '', '', '', '', '', '',
+    { formula: grupos.length ? `SUM(H${primeiraLinha}:H${ultimaLinha})` : '0', result: grupos.reduce((total, grupo) => total + grupo.nomes_socorristas.length, 0) }];
+  wsData[row++] = [];
+  return row;
+}
+
 // Bloco 13: Caveiras (com nomes de titulares e suplentes por divisão)
 function adicionarBlocoCaveiras(wsData: any[][], dados: DadosRelatorio, row: number): number {
   wsData[row++] = ['CAVEIRAS'];
@@ -892,7 +917,7 @@ function adicionarBlocoMetaCrescimento(wsData: any[][], dados: DadosRelatorio, r
 const BLOCK_TITLE_KEYWORDS = [
   'MOVIMENTAÇÃO', 'CRESCIMENTO', 'EFETIVO', 'INADIMPLÊNCIA',
   'AÇÕES DE', 'AÇÕES SOCIAIS', 'ENTRADAS', 'CONFLITOS',
-  'BATEDORES', 'CAVEIRAS', 'SGT ARMAS', 'COMBATE', 'LOBOS', 'URSINHOS',
+  'BATEDORES', 'SOCORRISTAS', 'CAVEIRAS', 'SGT ARMAS', 'COMBATE', 'LOBOS', 'URSINHOS',
   'EXPANSÃO', 'PERÍODO',
 ];
 
@@ -921,6 +946,7 @@ async function generateXlsxReport(dados: DadosRelatorio): Promise<ArrayBuffer> {
   row = adicionarBlocoConflitosExternos(wsData, dados, row);
   row = adicionarBlocoAcoesSociais(wsData, dados, row);
   row = adicionarBlocoBatedores(wsData, dados, row);
+  row = adicionarBlocoSocorristas(wsData, dados, row);
   row = adicionarBlocoCaveiras(wsData, dados, row);
   row = adicionarBlocoSgtArmas(wsData, dados, row);
   row = adicionarBlocoCombateInsano(wsData, dados, row);
@@ -943,7 +969,12 @@ async function generateXlsxReport(dados: DadosRelatorio): Promise<ArrayBuffer> {
     if (!linha || !linha[0]) continue;
     const titulo = String(linha[0]).trim().toUpperCase();
 
-    if (titulo === 'AÇÕES SOCIAIS') {
+    if (titulo === 'SOCORRISTAS') {
+      for (let j = i + 1; j < wsData.length && wsData[j]?.length; j++) {
+        if (String(wsData[j][0]) === 'TOTAL GERAL') break;
+        merges.push(`B${j + 1}:G${j + 1}`);
+      }
+    } else if (titulo === 'AÇÕES SOCIAIS') {
       // Reescreve linhas seguintes até linha vazia / próximo título
       let j = i + 1;
       while (j < wsData.length) {
@@ -1086,6 +1117,21 @@ async function generateXlsxReport(dados: DadosRelatorio): Promise<ArrayBuffer> {
   // Aplicar merges (AÇÕES SOCIAIS e ENTRADAS/SAÍDAS DETALHADO)
   for (const range of merges) {
     try { ws.mergeCells(range); } catch (_e) { /* ignora overlaps */ }
+  }
+
+  // Wide, wrapped name lists remain readable without affecting the other groups.
+  const linhaSocorristas = wsData.findIndex(linha => linha?.[0] === 'SOCORRISTAS');
+  if (linhaSocorristas >= 0) {
+    for (let idx = linhaSocorristas + 1; idx < wsData.length && wsData[idx]?.length; idx++) {
+      const linha = ws.getRow(idx + 1);
+      linha.font = { name: 'Arial', size: 11, bold: idx === linhaSocorristas + 1 || wsData[idx][0] === 'TOTAL GERAL' };
+      linha.getCell(1).alignment = { wrapText: true, vertical: 'top' };
+      linha.getCell(2).alignment = { wrapText: true, horizontal: 'left', vertical: 'top' };
+      linha.getCell(8).alignment = { horizontal: 'center', vertical: 'top' };
+      const linhasNomes = Math.ceil(String(wsData[idx][1] || '').length / 80);
+      const linhasDivisao = Math.ceil(String(wsData[idx][0] || '').length / 45);
+      linha.height = Math.max(22, Math.max(linhasNomes, linhasDivisao) * 16 + 8);
+    }
   }
 
   // Gerar buffer

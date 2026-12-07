@@ -1,3 +1,4 @@
+import { lerSocorrista } from '../../supabase/functions/_shared/socorristas';
 import * as XLSX from 'xlsx';
 import { parseArquivoA, buscarNoDicionario, normalizarDivisaoParaBusca, ParseArquivoAResult } from './parseArquivoA';
 import { ExcelIntegrante } from './excelParser';
@@ -362,6 +363,7 @@ export async function consolidarArquivos(
       caveira: converterBool(findColumnValue(row, 'Caveira', 'caveira')),
       caveira_suplente: converterBool(findColumnValue(row, 'CaveiraSuplente', 'caveira_suplente', 'Caveira_Suplente')),
       batedor: converterBool(findColumnValue(row, 'Batedor', 'batedor')),
+      socorrista: lerSocorrista(row),
       ursinho: converterBool(findColumnValue(row, 'Ursinho', 'ursinho')),
       lobo: converterBool(findColumnValue(row, 'Lobo', 'lobo')),
       tem_moto: converterBool(findColumnValue(row, 'TemMoto', 'tem_moto', 'Tem_Moto')),

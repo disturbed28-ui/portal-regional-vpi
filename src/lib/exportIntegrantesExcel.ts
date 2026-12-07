@@ -20,6 +20,7 @@ interface IntegranteExport {
   caveira: boolean | null;
   caveira_suplente: boolean | null;
   batedor: boolean | null;
+  socorrista?: boolean | null;
   lobo: boolean | null;
   ursinho: boolean | null;
   combate_insano: boolean | null;
@@ -40,7 +41,7 @@ const COLUMN_KEYS = [
   'Registro', 'Nome Colete', 'Cargo', 'Grau', 'Comando', 'Regional', 'Divisão',
   'Ativo', 'Vinculado', 'Data Entrada', 'Data Vinculação', 'Data Inativação',
   'Motivo Inativação', 'Instagram', 'Sgt. Armas', 'Caveira', 'Caveira Suplente',
-  'Batedor', 'Lobo', 'Ursinho', 'Combate Insano', 'Tem Carro', 'Tem Moto',
+  'Batedor', 'Socorrista', 'Lobo', 'Ursinho', 'Combate Insano', 'Tem Carro', 'Tem Moto',
   'Observações'
 ] as const;
 
@@ -74,6 +75,7 @@ const linhaIntegrante = (
     'Caveira': integrante.caveira ? 'Sim' : 'Não',
     'Caveira Suplente': integrante.caveira_suplente ? 'Sim' : 'Não',
     'Batedor': integrante.batedor ? 'Sim' : 'Não',
+    'Socorrista': integrante.socorrista ? 'Sim' : 'Não',
     'Lobo': integrante.lobo ? 'Sim' : 'Não',
     'Ursinho': integrante.ursinho ? 'Sim' : 'Não',
     'Combate Insano': integrante.combate_insano ? 'Sim' : 'Não',
@@ -142,6 +144,7 @@ export const exportarIntegrantesExcel = (
     { wch: 8 },   // Caveira
     { wch: 15 },  // Caveira Suplente
     { wch: 8 },   // Batedor
+    { wch: 12 },  // Socorrista
     { wch: 8 },   // Lobo
     { wch: 8 },   // Ursinho
     { wch: 13 },  // Combate Insano

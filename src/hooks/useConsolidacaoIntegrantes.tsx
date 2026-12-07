@@ -150,6 +150,7 @@ export function useConsolidacaoIntegrantes(userId?: string) {
           caveira: r.caveira,
           caveira_suplente: r.caveira_suplente,
           batedor: r.batedor,
+          socorrista: r.socorrista,
           ursinho: r.ursinho,
           lobo: r.lobo,
           tem_moto: r.tem_moto,
@@ -404,6 +405,7 @@ export function useConsolidacaoIntegrantes(userId?: string) {
         caveira: a.novo.caveira || false,
         caveira_suplente: a.novo.caveira_suplente || false,
         batedor: a.novo.batedor || false,
+        socorrista: a.novo.socorrista,
         ursinho: a.novo.ursinho || false,
         lobo: a.novo.lobo || false,
         tem_moto: a.novo.tem_moto || false,
@@ -424,6 +426,7 @@ export function useConsolidacaoIntegrantes(userId?: string) {
         caveira: n.caveira || false,
         caveira_suplente: n.caveira_suplente || false,
         batedor: n.batedor || false,
+        socorrista: n.socorrista,
         ursinho: n.ursinho || false,
         lobo: n.lobo || false,
         tem_moto: n.tem_moto || false,
@@ -449,6 +452,7 @@ export function useConsolidacaoIntegrantes(userId?: string) {
         caveira: r.novo.caveira || false,
         caveira_suplente: r.novo.caveira_suplente || false,
         batedor: r.novo.batedor || false,
+        socorrista: r.novo.socorrista,
         ursinho: r.novo.ursinho || false,
         lobo: r.novo.lobo || false,
         tem_moto: r.novo.tem_moto || false,
@@ -558,6 +562,7 @@ export function useConsolidacaoIntegrantes(userId?: string) {
           sgt_armas: n.sgt_armas ? 'S' : 'N',
           caveira: n.caveira ? 'S' : 'N',
           batedor: n.batedor ? 'S' : 'N',
+          socorrista: n.socorrista === undefined ? undefined : (n.socorrista ? 'S' : 'N'),
           lobo: n.lobo ? 'S' : 'N',
           data_entrada: n.data_entrada || ''
         });
@@ -579,6 +584,7 @@ export function useConsolidacaoIntegrantes(userId?: string) {
           sgt_armas: a.novo.sgt_armas ? 'S' : 'N',
           caveira: a.novo.caveira ? 'S' : 'N',
           batedor: a.novo.batedor ? 'S' : 'N',
+          socorrista: a.novo.socorrista === undefined ? undefined : (a.novo.socorrista ? 'S' : 'N'),
           lobo: a.novo.lobo ? 'S' : 'N',
           data_entrada: a.novo.data_entrada || ''
         });
@@ -628,6 +634,7 @@ export function useConsolidacaoIntegrantes(userId?: string) {
       caveira: r.caveira ? 'S' : 'N',
       caveira_suplente: r.caveira_suplente ? 'S' : 'N',
       batedor: r.batedor ? 'S' : 'N',
+      socorrista: r.socorrista === undefined ? undefined : (r.socorrista ? 'S' : 'N'),
       ursinho: r.ursinho ? 'S' : 'N',
       lobo: r.lobo ? 'S' : 'N',
       tem_moto: r.tem_moto ? 'S' : 'N',

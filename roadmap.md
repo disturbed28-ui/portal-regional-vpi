@@ -1,3 +1,10 @@
+# Socorristas nos relatórios
+- [x] Preservar Sim/Não na fusão e importação por ID; arquivos antigos ou células vazias preservam o valor. Coluna adicionada e função de importação implantada, sem mudar permissões.
+- [x] Incluir ativos por divisão no resumo CMD, estatísticas salvas e exportação de integrantes; leituras de integrantes paginadas, formulário agrupa por ID de divisão.
+- [x] Formatar Socorristas no Excel CMD (nomes B:G, subtotal H, total com fórmula, bordas e quebra de linha) e reconhecer o bloco na macro. 39 testes passaram; Excel gerado pelo código da função com 16 socorristas de teste conferido e recalculado sem erros. Funções implantadas; compilação OK.
+- [x] Conferir arquivos reais B913B9C063C30391DC03_56.xls + B913B9C063C30399CC93_56.xls: fusão com 168 integrantes, zero IDs não encontrados e dois socorristas (França A+ / Caçapava; Sprovieri / Extremo Sul SJC). Nenhuma carga real regravada.
+- [ ] Conferir exportação real pela interface: sessão de Marcelo é redirecionada de Relatórios por falta de permissão, sem ampliá-la. Publicar a tela e reimportar os dois arquivos para preencher o campo que antes não era armazenado.
+
 # PD — conclusão em qualquer etapa
 - [x] Conclusão com parecer obrigatório em qualquer etapa após emissão; responsável e etapa registrados no servidor, original e permissões preservados. 14 testes passaram; sessão de Marcelo concluiu PD temporário em análise, sem encaminhamento, e reabriu o parecer no histórico. Parecer vazio e nova conclusão bloqueados; janela conferida em 360/1280 px, sem erros. Teste removido; PD 002/2026 permanece em elaboração, intacto. Falta publicar a tela no portal.
 

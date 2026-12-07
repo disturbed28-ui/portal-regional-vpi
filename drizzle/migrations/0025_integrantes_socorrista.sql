@@ -1,0 +1,2 @@
+ALTER TABLE public.integrantes_portal ADD COLUMN socorrista boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.integrantes_portal.socorrista IS 'Indicação de socorrista importada por ID da exportação do clube; ausência da coluna na carga preserva o valor existente.';

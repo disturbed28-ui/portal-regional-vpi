@@ -268,7 +268,7 @@ function compararCampos(antigo: any, novo: any): CampoAlterado[] {
     'nome_colete', 'comando_texto', 'regional_texto', 'divisao_texto',
     'cargo_nome', 'cargo_grau_texto', 'grau', 'cargo_estagio',
     'ativo', 'vinculado', 'lobo', 'caveira', 'caveira_suplente',
-    'ursinho', 'combate_insano', 'batedor', 'sgt_armas',
+    'ursinho', 'combate_insano', 'batedor', 'socorrista', 'sgt_armas',
     'tem_moto', 'tem_carro', 'data_entrada', 'observacoes'
   ];
 
@@ -332,6 +332,7 @@ Deno.serve(async (req) => {
         caveira: z.boolean().optional(),
         caveira_suplente: z.boolean().optional(),
         batedor: z.boolean().optional(),
+        socorrista: z.boolean().optional(),
         ursinho: z.boolean().optional(),
         lobo: z.boolean().optional(),
         tem_moto: z.boolean().optional(),
@@ -809,6 +810,7 @@ afastados_ignorados: z.array(z.object({
               caveira: r.caveira || false,
               caveira_suplente: r.caveira_suplente || false,
               batedor: r.batedor || false,
+              ...(typeof r.socorrista === 'boolean' ? { socorrista: r.socorrista } : {}),
               ursinho: r.ursinho || false,
               lobo: r.lobo || false,
               tem_moto: r.tem_moto || false,

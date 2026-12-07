@@ -380,6 +380,7 @@ export const RelatorioSemanalDetalheDialog = ({
                           {(relatorio.estatisticas_divisao_json.total_caveiras > 0 ||
                             relatorio.estatisticas_divisao_json.total_suplentes_caveira > 0 ||
                             relatorio.estatisticas_divisao_json.total_batedores > 0 ||
+                            relatorio.estatisticas_divisao_json.total_socorristas > 0 ||
                             relatorio.estatisticas_divisao_json.total_lobos > 0 ||
                             relatorio.estatisticas_divisao_json.total_ursos > 0 ||
                             relatorio.estatisticas_divisao_json.total_combate_insano > 0) && (
@@ -403,6 +404,13 @@ export const RelatorioSemanalDetalheDialog = ({
                                   <div className="p-2 bg-secondary border border-border rounded">
                                     <span className="text-muted-foreground">Batedores:</span>{' '}
                                     <span className="font-semibold text-foreground">{relatorio.estatisticas_divisao_json.total_batedores}</span>
+                                  </div>
+                                )}
+                                {relatorio.estatisticas_divisao_json.total_socorristas > 0 && (
+                                  <div className="col-span-2 p-2 bg-secondary border border-border rounded break-words">
+                                    <span className="text-muted-foreground">Socorristas:</span>{' '}
+                                    <span className="font-semibold text-foreground">{relatorio.estatisticas_divisao_json.total_socorristas}</span>
+                                    <p className="mt-1 text-muted-foreground">{relatorio.estatisticas_divisao_json.nomes_socorristas?.join(', ') || '-'}</p>
                                   </div>
                                 )}
                                 {relatorio.estatisticas_divisao_json.total_lobos > 0 && (
