@@ -5,7 +5,7 @@
 import { clienteServidor } from '../_shared/pagamentos/acesso.ts';
 import { armarConciliacao, processarNotificacao } from '../_shared/pagamentos/conciliacao.ts';
 import { segredoWebhookDoAmbiente } from '../_shared/pagamentos/mp.ts';
-import { assinarManifesto, ORDER_ID_VALIDO, PRODUCAO_LIBERADA, validarAssinaturaWebhook, type Ambiente } from '../_shared/pagamentos/regras.ts';
+import { ORDER_ID_VALIDO, PRODUCAO_LIBERADA, validarAssinaturaWebhook, type Ambiente } from '../_shared/pagamentos/regras.ts';
 
 const responder = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
@@ -33,30 +33,6 @@ Deno.serve(async (req) => {
     }
     if (!ambiente) {
       console.warn('[mercadopago-webhook] assinatura inválida');
-      // DIAGNOSTICO TEMPORARIO: formato do aviso (sem segredo e sem assinatura).
-      try {
-        const bruto = await req.text();
-        let c: any = {}; try { c = JSON.parse(bruto); } catch { /* */ }
-        const ts = /ts=([^,]+)/.exec(xSignature)?.[1]?.trim() ?? '';
-        const v1 = /v1=([^,]+)/.exec(xSignature)?.[1]?.trim().toLowerCase() ?? '';
-        const seg = (segredoWebhookDoAmbiente('teste') ?? '').trim();
-        const corpoId = String(c?.data?.id ?? '');
-        const variantes: Record<string, string> = {
-          minusculo: `id:${dataId.toLowerCase()};request-id:${xRequestId};ts:${ts};`,
-          original: `id:${dataId};request-id:${xRequestId};ts:${ts};`,
-          corpo: `id:${corpoId};request-id:${xRequestId};ts:${ts};`,
-          corpo_min: `id:${corpoId.toLowerCase()};request-id:${xRequestId};ts:${ts};`,
-          sem_request: `id:${dataId.toLowerCase()};ts:${ts};`,
-        };
-        const bateu: string[] = [];
-        for (const [nome, m] of Object.entries(variantes)) if (seg && (await assinarManifesto(m, seg)) === v1) bateu.push(nome);
-        console.warn('[mercadopago-webhook] diag', JSON.stringify({
-          parametros: [...url.searchParams.keys()], tipo, dataId, corpoId, acao: c?.action, tipoCorpo: c?.type,
-          chavesCorpo: Object.keys(c ?? {}), live_mode: c?.live_mode, formatoAssinatura: xSignature.replace(/=[^,]+/g, '=…'),
-          tsLen: ts.length, v1Len: v1.length, segredoCadastrado: !!seg, variantesQueBatem: bateu,
-          agente: req.headers.get('user-agent')?.slice(0, 60),
-        }));
-      } catch (e) { console.warn('[mercadopago-webhook] diag falhou', (e as Error)?.message); }
       return responder({ error: 'invalid_signature' }, 401);
     }
 
