@@ -8,7 +8,8 @@ export function tokenDoAmbiente(ambiente: Ambiente): string | undefined {
 }
 
 export function segredoWebhookDoAmbiente(ambiente: Ambiente): string | undefined {
-  return Deno.env.get(ambiente === 'producao' ? 'MP_PROD_WEBHOOK_SECRET' : 'MP_TEST_WEBHOOK_SECRET') || undefined;
+  // Espaços ou quebra de linha colados junto com a chave invalidariam toda assinatura.
+  return Deno.env.get(ambiente === 'producao' ? 'MP_PROD_WEBHOOK_SECRET' : 'MP_TEST_WEBHOOK_SECRET')?.trim() || undefined;
 }
 
 export interface RespostaMp {

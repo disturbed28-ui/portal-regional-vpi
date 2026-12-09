@@ -15,10 +15,12 @@ const ABAS = [
   { value: "teste", label: "Teste", icon: FlaskConical },
 ];
 
-/** Gestão ADM > Pagamentos. O acesso vem da matriz de permissões (/gestao-adm-pagamentos). */
+const SO_DIRETOR_REGIONAL = ["configuracao", "teste"];
+
+/** Gestão ADM > Pagamentos. Configuração e Teste só para o Diretor Regional (readOnly = false), confirmado no servidor. */
 export const PagamentosGestaoTab = ({ readOnly = false }: { readOnly?: boolean }) => {
   const [params, setParams] = useSearchParams();
-  const abas = readOnly ? ABAS.filter((a) => a.value !== "teste") : ABAS;
+  const abas = readOnly ? ABAS.filter((a) => !SO_DIRETOR_REGIONAL.includes(a.value)) : ABAS;
   const atual = abas.some((a) => a.value === params.get("pgTab")) ? params.get("pgTab")! : "visao-geral";
 
   const trocar = (valor: string) => {
@@ -46,7 +48,7 @@ export const PagamentosGestaoTab = ({ readOnly = false }: { readOnly?: boolean }
       </div>
       <TabsContent value="visao-geral" className="m-0"><VisaoGeralPagamentos /></TabsContent>
       <TabsContent value="transacoes" className="m-0"><TransacoesPagamentos /></TabsContent>
-      <TabsContent value="configuracao" className="m-0"><ConfiguracaoPagamentos readOnly={readOnly} /></TabsContent>
+      {!readOnly && <TabsContent value="configuracao" className="m-0"><ConfiguracaoPagamentos /></TabsContent>}
       <TabsContent value="logs" className="m-0"><LogsPagamentos /></TabsContent>
       {!readOnly && <TabsContent value="teste" className="m-0"><TestePagamentos /></TabsContent>}
     </Tabs>

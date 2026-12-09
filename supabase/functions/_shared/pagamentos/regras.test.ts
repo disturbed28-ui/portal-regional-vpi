@@ -1,7 +1,7 @@
 // @ts-expect-error bun test runtime
 import { describe, expect, test } from 'bun:test';
 import {
-  assinarManifesto, centavosParaValorMp, interpretarOrder, manifestoWebhook, minutosAteProximaConsulta,
+  assinarManifesto, centavosParaValorMp, nivelAcessoPagamentos, interpretarOrder, manifestoWebhook, minutosAteProximaConsulta,
   resumirErroMp, validarAssinaturaWebhook, valorMpParaCentavos, type OrderMp,
 } from './regras.ts';
 
@@ -121,5 +121,30 @@ describe('Pagamentos: contingência e erros', () => {
     const texto = resumirErroMp(400, { errors: [{ code: 'invalid_email', message: 'payer fulano@exemplo.com not allowed' }] });
     expect(texto).toContain('HTTP 400');
     expect(texto).not.toContain('fulano@exemplo.com');
+  });
+});
+
+describe('acesso à integração financeira', () => {
+  const VP1 = 'regional-vp1';
+  const base = { temTela: true, perfilAtivo: true, regionalDoPerfil: VP1, regionalDaConta: VP1, diretorRegional: true };
+
+  test('Diretor Regional da regional dona da conta vê e gerencia', () => {
+    expect(nivelAcessoPagamentos(base)).toEqual({ ver: true, gerenciar: true });
+  });
+  test('Diretor Regional de outra regional não usa a conta', () => {
+    expect(nivelAcessoPagamentos({ ...base, regionalDoPerfil: 'regional-vp2' })).toEqual({ ver: false, gerenciar: false });
+  });
+  test('administrador de fora da regional (ex.: CMD) não tem acesso', () => {
+    expect(nivelAcessoPagamentos({ ...base, regionalDoPerfil: 'regional-cmd', diretorRegional: false })).toEqual({ ver: false, gerenciar: false });
+  });
+  test('quem é da regional e está na matriz, mas não é Diretor Regional, só vê', () => {
+    expect(nivelAcessoPagamentos({ ...base, diretorRegional: false })).toEqual({ ver: true, gerenciar: false });
+  });
+  test('Diretor Regional fora da matriz ou com perfil inativo não entra', () => {
+    expect(nivelAcessoPagamentos({ ...base, temTela: false })).toEqual({ ver: false, gerenciar: false });
+    expect(nivelAcessoPagamentos({ ...base, perfilAtivo: false })).toEqual({ ver: false, gerenciar: false });
+  });
+  test('sem regional dona configurada, ninguém entra', () => {
+    expect(nivelAcessoPagamentos({ ...base, regionalDaConta: null, regionalDoPerfil: null })).toEqual({ ver: false, gerenciar: false });
   });
 });

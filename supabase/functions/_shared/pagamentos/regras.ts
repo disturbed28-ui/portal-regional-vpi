@@ -213,3 +213,24 @@ export function mensagemAmigavel(codigo: string): string {
     default: return 'Não foi possível concluir a operação de pagamento.';
   }
 }
+
+export interface FatosAcessoPagamentos {
+  /** Está expressamente na matriz de permissões da tela de pagamentos. */
+  temTela: boolean;
+  perfilAtivo: boolean;
+  regionalDoPerfil: string | null;
+  /** Regional dona da conta do Mercado Pago. */
+  regionalDaConta: string | null;
+  diretorRegional: boolean;
+}
+
+/**
+ * A integração financeira pertence a uma única regional. Só quem é dessa
+ * regional (e está na matriz) vê a área; só o Diretor Regional dela configura
+ * e gera cobranças administrativas. Administrador de sistema não é exceção.
+ */
+export function nivelAcessoPagamentos(f: FatosAcessoPagamentos): { ver: boolean; gerenciar: boolean } {
+  const daRegional = !!f.regionalDaConta && f.regionalDoPerfil === f.regionalDaConta;
+  const ver = f.temTela && f.perfilAtivo && daRegional;
+  return { ver, gerenciar: ver && f.diretorRegional };
+}

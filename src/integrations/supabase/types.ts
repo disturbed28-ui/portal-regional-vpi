@@ -2800,6 +2800,7 @@ export type Database = {
           ambiente_ativo: string
           cron_token: string
           id: boolean
+          regional_id: string
           ultima_comunicacao_em: string | null
           ultimo_teste_em: string | null
           ultimo_teste_mensagem: string | null
@@ -2812,6 +2813,7 @@ export type Database = {
           ambiente_ativo?: string
           cron_token?: string
           id?: boolean
+          regional_id: string
           ultima_comunicacao_em?: string | null
           ultimo_teste_em?: string | null
           ultimo_teste_mensagem?: string | null
@@ -2823,6 +2825,7 @@ export type Database = {
           ambiente_ativo?: string
           cron_token?: string
           id?: boolean
+          regional_id?: string
           ultima_comunicacao_em?: string | null
           ultimo_teste_em?: string | null
           ultimo_teste_mensagem?: string | null
@@ -2830,7 +2833,22 @@ export type Database = {
           ultimo_webhook_em?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "payment_config_regional_id_fkey"
+            columns: ["regional_id"]
+            isOneToOne: false
+            referencedRelation: "regionais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_config_regional_id_fkey"
+            columns: ["regional_id"]
+            isOneToOne: false
+            referencedRelation: "vw_estrutura_completa"
+            referencedColumns: ["regional_id"]
+          },
+        ]
       }
       payment_events: {
         Row: {

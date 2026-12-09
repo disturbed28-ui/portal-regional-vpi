@@ -1,6 +1,6 @@
 // Leituras e ações administrativas da Central de Pagamentos (Gestão ADM >
-// Pagamentos). O escopo (regional de quem acessa, ou tudo para administrador)
-// é decidido aqui no servidor; a tela nunca lê as tabelas financeiras direto.
+// Pagamentos). Só a regional dona da conta do Mercado Pago usa a área, e só o
+// Diretor Regional dela configura e gera testes — decidido aqui no servidor; a tela nunca lê as tabelas financeiras direto.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { autenticar, cobrancaNoEscopo, escopoPagamentos, json, type EscopoPagamentos } from '../_shared/pagamentos/acesso.ts';
@@ -21,6 +21,7 @@ const Filtros = z.object({
 type FiltrosT = z.infer<typeof Filtros>;
 
 const Corpo = z.discriminatedUnion('acao', [
+  z.object({ acao: z.literal('acesso') }),
   z.object({ acao: z.literal('resumo'), filtros: Filtros }),
   z.object({ acao: z.literal('transacoes'), filtros: Filtros, pagina: z.number().int().min(0).max(1000).default(0) }),
   z.object({ acao: z.literal('detalhe'), request_id: z.string().uuid() }),
@@ -37,7 +38,7 @@ const Corpo = z.discriminatedUnion('acao', [
 
 function aplicarFiltros(q: any, f: FiltrosT, escopo: EscopoPagamentos) {
   q = q.eq('ambiente', f.ambiente);
-  if (!escopo.global) q = q.eq('regional_id', escopo.regionalId);
+  q = q.eq('regional_id', escopo.regionalConta);
   if (f.inicio) q = q.gte('created_at', f.inicio);
   if (f.fim) q = q.lte('created_at', f.fim);
   if (f.divisao_id) q = q.eq('divisao_id', f.divisao_id);
@@ -56,12 +57,18 @@ Deno.serve(async (req) => {
     const { admin, user } = sessao;
 
     const escopo = await escopoPagamentos(admin, user.id);
-    if (!escopo.permitido) return json({ error: 'Sem permissão para a área de pagamentos' }, 403);
-    if (!escopo.global && !escopo.regionalId) return json({ error: 'Seu perfil não está vinculado a uma regional' }, 403);
-
     const lido = Corpo.safeParse(await req.json().catch(() => null));
     if (!lido.success) return json({ error: 'Solicitação inválida', campos: lido.error.flatten().fieldErrors }, 400);
     const corpo = lido.data;
+
+    // A tela pergunta o que pode mostrar; a resposta nunca libera nada por si só.
+    if (corpo.acao === 'acesso') return json({ ver: escopo.permitido, gerenciar: escopo.gestor });
+
+    if (!escopo.permitido || !escopo.regionalConta) return json({ error: 'Sem permissão para a área de pagamentos' }, 403);
+    const SO_GESTOR = ['configuracao', 'testar_integracao', 'criar_teste'];
+    if (SO_GESTOR.includes(corpo.acao) && !escopo.gestor) {
+      return json({ error: 'Apenas o Diretor Regional pode acessar as configurações e gerar cobranças de teste.' }, 403);
+    }
 
     if (corpo.acao === 'resumo') {
       const linhas: any[] = [];
@@ -102,8 +109,8 @@ Deno.serve(async (req) => {
         } else if (l.status === 'divergencia') r.divergencias++;
       }
 
-      let qDiv = admin.from('divisoes').select('id, nome').order('nome');
-      if (!escopo.global) qDiv = qDiv.eq('regional_id', escopo.regionalId);
+      let qDiv: any = admin.from('divisoes').select('id, nome').order('nome');
+      qDiv = qDiv.eq('regional_id', escopo.regionalConta);
       const [{ data: divisoes }, { data: mods }] = await Promise.all([
         qDiv,
         aplicarFiltros(admin.from('payment_requests').select('modulo_origem'), { ambiente: corpo.filtros.ambiente }, escopo).limit(1000),
@@ -178,10 +185,10 @@ Deno.serve(async (req) => {
     }
 
     if (corpo.acao === 'logs') {
-      let qEventos = admin.from('payment_events')
+      const qEventos = admin.from('payment_events')
         .select('id, origem, tipo, status_anterior, status_novo, resultado, detalhe, mp_order_id, created_at, cobranca:payment_requests!inner(codigo, ambiente, regional_id)')
+        .eq('cobranca.regional_id', escopo.regionalConta)
         .order('created_at', { ascending: false }).limit(100);
-      if (!escopo.global) qEventos = qEventos.eq('cobranca.regional_id', escopo.regionalId);
       const [{ data: eventos, error: e1 }, { data: avisos, error: e2 }] = await Promise.all([
         qEventos,
         admin.from('payment_webhook_inbox')
@@ -192,15 +199,15 @@ Deno.serve(async (req) => {
       if (e2) throw e2;
 
       // Avisos só aparecem para quem pode ver a cobrança correspondente;
-      // avisos sem cobrança conhecida (ex.: envio de teste do painel) só para administrador.
+      // avisos sem cobrança conhecida (ex.: envio de teste do painel) só para o Diretor Regional.
       let avisosVisiveis = avisos ?? [];
-      if (!escopo.global) {
+      if (!escopo.gestor) {
         const ordens = [...new Set(avisosVisiveis.map((a) => a.mp_order_id))];
         const permitidas = new Set<string>();
         if (ordens.length) {
           const { data } = await admin.from('payment_attempts')
             .select('mp_order_id, cobranca:payment_requests!inner(regional_id)')
-            .in('mp_order_id', ordens).eq('cobranca.regional_id', escopo.regionalId);
+            .in('mp_order_id', ordens).eq('cobranca.regional_id', escopo.regionalConta);
           for (const t of data ?? []) if (t.mp_order_id) permitidas.add(t.mp_order_id);
         }
         avisosVisiveis = avisosVisiveis.filter((a) => permitidas.has(a.mp_order_id));
@@ -213,10 +220,10 @@ Deno.serve(async (req) => {
 
     if (corpo.acao === 'criar_teste') {
       // Tela de testes: sempre no ambiente de teste, nunca em produção.
-      const { data: perfil } = await admin.from('profiles').select('regional_id, divisao_id').eq('id', user.id).maybeSingle();
+      const { data: perfil } = await admin.from('profiles').select('divisao_id').eq('id', user.id).maybeSingle();
       const { data: nova, error } = await admin.from('payment_requests').insert({
         user_id: user.id,
-        regional_id: perfil?.regional_id ?? null,
+        regional_id: escopo.regionalConta,
         divisao_id: perfil?.divisao_id ?? null,
         modulo_origem: MODULO_TESTE,
         origem_id: crypto.randomUUID(),

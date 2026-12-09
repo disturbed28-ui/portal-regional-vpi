@@ -37,6 +37,7 @@ import { AfastadosGestaoTab } from "@/components/gestao/afastados/AfastadosGesta
 import { DesligadosGestaoTab } from "@/components/gestao/desligados/DesligadosGestaoTab";
 import { AgendasGestaoTab } from "@/components/admin/agendas/AgendasGestaoTab";
 import { PagamentosGestaoTab } from "@/components/gestao/pagamentos/PagamentosGestaoTab";
+import { pagamentosAdmin } from "@/lib/pagamentos";
 
 // Todas as rotas que precisamos verificar permissões
 const ALL_ROUTES = [
@@ -99,22 +100,21 @@ const GestaoADM = () => {
   const pendenciasAvalP = getPerm('/gestao-adm/pendencias-avaliacao');
   const agendasP = getPerm('/gestao-adm-agendas');
   const pagamentosP = getPerm('/gestao-adm-pagamentos');
-  // Pagamentos não herda acesso da tela-mãe nem de papéis amplos: só entra quem
-  // está expressamente na matriz, confirmado no servidor.
-  const { data: pagamentosLiberado } = useQuery({
+  // Pagamentos não herda acesso da tela-mãe nem de papéis amplos: o servidor diz
+  // se a pessoa é da regional dona da conta (ver) e se é o Diretor Regional (gerenciar).
+  const { data: acessoPagamentos } = useQuery({
     queryKey: ['permissao-pagamentos', user?.id],
     enabled: !!user?.id && pagamentosP.hasAccess,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('user_has_screen_permission', {
-        _user_id: user!.id,
-        _screen_route: '/gestao-adm-pagamentos',
-      });
-      if (error) return false;
-      return data === true;
+      try {
+        return await pagamentosAdmin<{ ver: boolean; gerenciar: boolean }>('acesso');
+      } catch {
+        return { ver: false, gerenciar: false };
+      }
     },
   });
-  const podeVerPagamentos = pagamentosP.hasAccess && pagamentosLiberado === true;
+  const podeVerPagamentos = pagamentosP.hasAccess && acessoPagamentos?.ver === true;
 
   // Permissões das sub-abas de Integrantes
   const listaP = getPerm('/gestao-adm-integrantes-lista');
@@ -641,7 +641,7 @@ const GestaoADM = () => {
 
             {podeVerPagamentos && (
               <TabsContent value="pagamentos" className="m-0">
-                <PagamentosGestaoTab />
+                <PagamentosGestaoTab readOnly={acessoPagamentos?.gerenciar !== true} />
               </TabsContent>
             )}
           </div>

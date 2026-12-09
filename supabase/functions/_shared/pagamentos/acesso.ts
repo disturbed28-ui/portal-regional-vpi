@@ -1,7 +1,9 @@
 // Autenticação e escopo da Central de Pagamentos. A regra vem da matriz de
-// permissões (/gestao-adm-pagamentos) e da regional do perfil, lidas no servidor.
+// permissões (/gestao-adm-pagamentos), da regional dona da conta do Mercado Pago
+// (payment_config.regional_id) e do cargo de quem chama, lidos no servidor.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { nivelAcessoPagamentos } from './regras.ts';
 
 export const ROTA_PAGAMENTOS = '/gestao-adm-pagamentos';
 
@@ -33,43 +35,57 @@ export async function autenticar(req: Request): Promise<Sessao | Response> {
 }
 
 export interface EscopoPagamentos {
+  /** Pode ver a área de pagamentos (matriz + regional dona da conta). */
   permitido: boolean;
-  /** Administrador do sistema enxerga todas as regionais. */
-  global: boolean;
-  regionalId: string | null;
+  /** Diretor Regional da regional dona da conta: configura e gera cobranças administrativas. */
+  gestor: boolean;
+  /** Pertence à regional dona da conta (pode pagar as próprias cobranças). */
+  daRegional: boolean;
+  /** Regional dona da conta do Mercado Pago — a única atendida pela integração. */
+  regionalConta: string | null;
 }
 
 export async function escopoPagamentos(admin: SupabaseClient, userId: string): Promise<EscopoPagamentos> {
-  const [{ data: temTela }, { data: ehAdmin }, { data: perfil }] = await Promise.all([
+  const [{ data: temTela }, { data: ehDiretor }, { data: perfil }, { data: config }] = await Promise.all([
     admin.rpc('user_has_screen_permission', { _user_id: userId, _screen_route: ROTA_PAGAMENTOS }),
-    admin.rpc('has_role', { _user_id: userId, _role: 'admin' }),
-    admin.from('profiles').select('regional_id').eq('id', userId).maybeSingle(),
+    admin.rpc('has_role', { _user_id: userId, _role: 'diretor_regional' }),
+    admin.from('profiles').select('regional_id, profile_status').eq('id', userId).maybeSingle(),
+    admin.from('payment_config').select('regional_id').eq('id', true).maybeSingle(),
   ]);
+  const regionalConta = (config?.regional_id as string | null) ?? null;
+  const regionalDoPerfil = (perfil?.regional_id as string | null) ?? null;
+  const perfilAtivo = perfil?.profile_status === 'Ativo';
+  const nivel = nivelAcessoPagamentos({
+    temTela: temTela === true, perfilAtivo, regionalDoPerfil, regionalDaConta: regionalConta, diretorRegional: ehDiretor === true,
+  });
   return {
-    permitido: temTela === true,
-    global: temTela === true && ehAdmin === true,
-    regionalId: (perfil?.regional_id as string | null) ?? null,
+    permitido: nivel.ver,
+    gestor: nivel.gerenciar,
+    daRegional: perfilAtivo && !!regionalConta && regionalDoPerfil === regionalConta,
+    regionalConta,
   };
 }
 
 export function cobrancaNoEscopo(escopo: EscopoPagamentos, regionalDaCobranca: string | null): boolean {
-  if (!escopo.permitido) return false;
-  if (escopo.global) return true;
-  return !!escopo.regionalId && escopo.regionalId === regionalDaCobranca;
+  return escopo.permitido && !!escopo.regionalConta && escopo.regionalConta === regionalDaCobranca;
 }
 
-/** Carrega a cobrança se quem chamou é o dono ou um administrador do escopo. */
-export async function carregarCobrancaAutorizada(sessao: Sessao, requestId: string) {
+/**
+ * Carrega a cobrança para quem pode usá-la. Toda cobrança é da regional dona da
+ * conta. Gerar Pix: o próprio dono (da regional) ou o Diretor Regional.
+ * Consultar: também quem tem a visão administrativa da regional.
+ */
+export async function carregarCobrancaAutorizada(sessao: Sessao, requestId: string, acao: 'gerar' | 'consultar') {
+  const naoEncontrada = { resposta: json({ error: 'Cobrança não encontrada' }, 404) };
   const { data: cobranca, error } = await sessao.admin
     .from('payment_requests').select('*').eq('id', requestId).maybeSingle();
   if (error) throw error;
-  if (!cobranca) return { resposta: json({ error: 'Cobrança não encontrada' }, 404) };
-  if (cobranca.user_id !== sessao.user.id) {
-    const escopo = await escopoPagamentos(sessao.admin, sessao.user.id);
-    if (!cobrancaNoEscopo(escopo, cobranca.regional_id)) {
-      return { resposta: json({ error: 'Cobrança não encontrada' }, 404) };
-    }
-  }
+  if (!cobranca) return naoEncontrada;
+  const escopo = await escopoPagamentos(sessao.admin, sessao.user.id);
+  if (!escopo.regionalConta || cobranca.regional_id !== escopo.regionalConta) return naoEncontrada;
+  const dono = cobranca.user_id === sessao.user.id && escopo.daRegional;
+  const autorizado = dono || escopo.gestor || (acao === 'consultar' && escopo.permitido);
+  if (!autorizado) return naoEncontrada;
   return { cobranca };
 }
 

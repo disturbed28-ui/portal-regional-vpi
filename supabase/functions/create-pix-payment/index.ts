@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     const corpo = Corpo.safeParse(await req.json().catch(() => null));
     if (!corpo.success) return json({ error: 'Solicitação inválida', campos: corpo.error.flatten().fieldErrors }, 400);
 
-    const carregada = await carregarCobrancaAutorizada(sessao, corpo.data.request_id);
+    const carregada = await carregarCobrancaAutorizada(sessao, corpo.data.request_id, 'gerar');
     if (carregada.resposta) return carregada.resposta;
     const cobranca = carregada.cobranca!;
 
