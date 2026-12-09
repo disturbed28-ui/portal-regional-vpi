@@ -82,6 +82,7 @@ export function useFiltrosPagamentos(): [FiltrosPagamentos, (p: Partial<FiltrosP
       if (v) novo.set(chaves[k as keyof FiltrosPagamentos], v);
       else novo.delete(chaves[k as keyof FiltrosPagamentos]);
     }
+    novo.set("mainTab", "pagamentos");
     setParams(novo, { replace: true });
   };
   return [filtros, alterar];

@@ -1,6 +1,8 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useScreenPermissionsBatch, getDefaultPermission } from "@/hooks/useScreenPermissionsBatch";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -97,6 +99,22 @@ const GestaoADM = () => {
   const pendenciasAvalP = getPerm('/gestao-adm/pendencias-avaliacao');
   const agendasP = getPerm('/gestao-adm-agendas');
   const pagamentosP = getPerm('/gestao-adm-pagamentos');
+  // Pagamentos não herda acesso da tela-mãe nem de papéis amplos: só entra quem
+  // está expressamente na matriz, confirmado no servidor.
+  const { data: pagamentosLiberado } = useQuery({
+    queryKey: ['permissao-pagamentos', user?.id],
+    enabled: !!user?.id && pagamentosP.hasAccess,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('user_has_screen_permission', {
+        _user_id: user!.id,
+        _screen_route: '/gestao-adm-pagamentos',
+      });
+      if (error) return false;
+      return data === true;
+    },
+  });
+  const podeVerPagamentos = pagamentosP.hasAccess && pagamentosLiberado === true;
 
   // Permissões das sub-abas de Integrantes
   const listaP = getPerm('/gestao-adm-integrantes-lista');
@@ -129,10 +147,10 @@ const GestaoADM = () => {
       { value: "desligados", label: "Desligados", icon: UserX, hasAccess: desligadosP.hasAnyAccess },
       { value: "avaliacao", label: "Avaliação dos Integrantes", icon: ClipboardList, hasAccess: criteriosAvalP.hasAnyAccess || periodosAvalP.hasAnyAccess || pendenciasAvalP.hasAnyAccess },
       { value: "agendas", label: "Agenda", icon: CalendarDays, hasAccess: agendasP.hasAnyAccess },
-      { value: "pagamentos", label: "Pagamentos", icon: CreditCard, hasAccess: pagamentosP.hasAnyAccess },
+      { value: "pagamentos", label: "Pagamentos", icon: CreditCard, hasAccess: podeVerPagamentos },
     ];
     return allTabs.filter(tab => tab.hasAccess);
-  }, [integrantesP.hasAnyAccess, inadimplenciaP.hasAnyAccess, treinamentoP.hasAnyAccess, estagioP.hasAnyAccess, aniversariantesP.hasAnyAccess, afastamentosP.hasAnyAccess, desligadosP.hasAnyAccess, criteriosAvalP.hasAnyAccess, periodosAvalP.hasAnyAccess, agendasP.hasAnyAccess]);
+  }, [integrantesP.hasAnyAccess, inadimplenciaP.hasAnyAccess, treinamentoP.hasAnyAccess, estagioP.hasAnyAccess, aniversariantesP.hasAnyAccess, afastamentosP.hasAnyAccess, desligadosP.hasAnyAccess, criteriosAvalP.hasAnyAccess, periodosAvalP.hasAnyAccess, agendasP.hasAnyAccess, podeVerPagamentos]);
 
   // Sub-abas de Avaliação dos Integrantes
   const visibleAvaliacaoSubTabs = useMemo(() => {
@@ -292,7 +310,7 @@ const GestaoADM = () => {
 
       {/* Content */}
       <div className="max-w-7xl mx-auto px-4 py-4">
-        <Tabs defaultValue={initialMainTab} className="w-full">
+        <Tabs key={podeVerPagamentos ? "com-pagamentos" : "base"} defaultValue={initialMainTab} className="w-full">
           <div className="overflow-x-auto -mx-4 px-4 pb-2">
             <TooltipProvider delayDuration={300}>
               <TabsList className="inline-flex w-max min-w-full h-auto bg-muted/50 p-1 gap-1">
@@ -621,9 +639,9 @@ const GestaoADM = () => {
               </TabsContent>
             )}
 
-            {pagamentosP.hasAnyAccess && (
+            {podeVerPagamentos && (
               <TabsContent value="pagamentos" className="m-0">
-                <PagamentosGestaoTab readOnly={pagamentosP.isReadOnly} />
+                <PagamentosGestaoTab />
               </TabsContent>
             )}
           </div>
