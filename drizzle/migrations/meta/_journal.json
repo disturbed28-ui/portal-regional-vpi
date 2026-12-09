@@ -183,6 +183,13 @@
       "when": 1796646036970,
       "tag": "0025_integrantes_socorrista",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796834169390,
+      "tag": "0026_central_pagamentos",
+      "breakpoints": true
     }
   ]
 }

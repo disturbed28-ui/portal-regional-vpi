@@ -80,3 +80,9 @@ verify_jwt = false
 
 [functions.sync-estrutura-sheets]
 verify_jwt = false
+
+[functions.mercadopago-webhook]
+verify_jwt = false
+
+[functions.reconcile-pending-payments]
+verify_jwt = false

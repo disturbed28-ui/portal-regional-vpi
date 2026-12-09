@@ -2702,6 +2702,340 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_attempts: {
+        Row: {
+          ativa: boolean
+          created_at: string
+          erro: string | null
+          expira_em: string | null
+          external_reference: string
+          id: string
+          idempotency_key: string
+          liquido_centavos: number | null
+          mp_order_id: string | null
+          mp_payment_id: string | null
+          mp_payment_status: string | null
+          mp_payment_status_detail: string | null
+          mp_status: string | null
+          mp_status_detail: string | null
+          numero: number
+          pix_copia_cola: string | null
+          proxima_consulta_em: string
+          qr_code_base64: string | null
+          request_id: string
+          tarifa_centavos: number | null
+          tentativas_consulta: number
+          ticket_url: string | null
+          ultima_consulta_em: string | null
+          updated_at: string
+          valor_confirmado_centavos: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativa?: boolean
+          created_at?: string
+          erro?: string | null
+          expira_em?: string | null
+          external_reference: string
+          id?: string
+          idempotency_key?: string
+          liquido_centavos?: number | null
+          mp_order_id?: string | null
+          mp_payment_id?: string | null
+          mp_payment_status?: string | null
+          mp_payment_status_detail?: string | null
+          mp_status?: string | null
+          mp_status_detail?: string | null
+          numero: number
+          pix_copia_cola?: string | null
+          proxima_consulta_em?: string
+          qr_code_base64?: string | null
+          request_id: string
+          tarifa_centavos?: number | null
+          tentativas_consulta?: number
+          ticket_url?: string | null
+          ultima_consulta_em?: string | null
+          updated_at?: string
+          valor_confirmado_centavos?: number | null
+        }
+        Update: {
+          ativa?: boolean
+          created_at?: string
+          erro?: string | null
+          expira_em?: string | null
+          external_reference?: string
+          id?: string
+          idempotency_key?: string
+          liquido_centavos?: number | null
+          mp_order_id?: string | null
+          mp_payment_id?: string | null
+          mp_payment_status?: string | null
+          mp_payment_status_detail?: string | null
+          mp_status?: string | null
+          mp_status_detail?: string | null
+          numero?: number
+          pix_copia_cola?: string | null
+          proxima_consulta_em?: string
+          qr_code_base64?: string | null
+          request_id?: string
+          tarifa_centavos?: number | null
+          tentativas_consulta?: number
+          ticket_url?: string | null
+          ultima_consulta_em?: string | null
+          updated_at?: string
+          valor_confirmado_centavos?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_attempts_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "payment_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_config: {
+        Row: {
+          ambiente_ativo: string
+          cron_token: string
+          id: boolean
+          ultima_comunicacao_em: string | null
+          ultimo_teste_em: string | null
+          ultimo_teste_mensagem: string | null
+          ultimo_teste_ok: boolean | null
+          ultimo_webhook_em: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ambiente_ativo?: string
+          cron_token?: string
+          id?: boolean
+          ultima_comunicacao_em?: string | null
+          ultimo_teste_em?: string | null
+          ultimo_teste_mensagem?: string | null
+          ultimo_teste_ok?: boolean | null
+          ultimo_webhook_em?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ambiente_ativo?: string
+          cron_token?: string
+          id?: boolean
+          ultima_comunicacao_em?: string | null
+          ultimo_teste_em?: string | null
+          ultimo_teste_mensagem?: string | null
+          ultimo_teste_ok?: boolean | null
+          ultimo_webhook_em?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payment_events: {
+        Row: {
+          admin_user_id: string | null
+          attempt_id: string | null
+          created_at: string
+          detalhe: string | null
+          id: string
+          mp_order_id: string | null
+          origem: string
+          request_id: string | null
+          resultado: string
+          status_anterior: string | null
+          status_novo: string | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_user_id?: string | null
+          attempt_id?: string | null
+          created_at?: string
+          detalhe?: string | null
+          id?: string
+          mp_order_id?: string | null
+          origem: string
+          request_id?: string | null
+          resultado?: string
+          status_anterior?: string | null
+          status_novo?: string | null
+          tipo: string
+        }
+        Update: {
+          admin_user_id?: string | null
+          attempt_id?: string | null
+          created_at?: string
+          detalhe?: string | null
+          id?: string
+          mp_order_id?: string | null
+          origem?: string
+          request_id?: string | null
+          resultado?: string
+          status_anterior?: string | null
+          status_novo?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "payment_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_events_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "payment_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_requests: {
+        Row: {
+          ambiente: string
+          codigo: string
+          confirmado_em: string | null
+          created_at: string
+          descricao: string
+          divisao_id: string | null
+          id: string
+          integrante_id: string | null
+          metadados: NonNullable<Json>
+          modulo_origem: string
+          moeda: string
+          origem_id: string
+          regional_id: string | null
+          status: string
+          tentativa_confirmada_id: string | null
+          updated_at: string
+          user_id: string
+          valor_centavos: number
+        }
+        ComputedFields: never
+        Insert: {
+          ambiente?: string
+          codigo?: string
+          confirmado_em?: string | null
+          created_at?: string
+          descricao: string
+          divisao_id?: string | null
+          id?: string
+          integrante_id?: string | null
+          metadados?: NonNullable<Json>
+          modulo_origem: string
+          moeda?: string
+          origem_id: string
+          regional_id?: string | null
+          status?: string
+          tentativa_confirmada_id?: string | null
+          updated_at?: string
+          user_id: string
+          valor_centavos: number
+        }
+        Update: {
+          ambiente?: string
+          codigo?: string
+          confirmado_em?: string | null
+          created_at?: string
+          descricao?: string
+          divisao_id?: string | null
+          id?: string
+          integrante_id?: string | null
+          metadados?: NonNullable<Json>
+          modulo_origem?: string
+          moeda?: string
+          origem_id?: string
+          regional_id?: string | null
+          status?: string
+          tentativa_confirmada_id?: string | null
+          updated_at?: string
+          user_id?: string
+          valor_centavos?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_requests_divisao_id_fkey"
+            columns: ["divisao_id"]
+            isOneToOne: false
+            referencedRelation: "divisoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_requests_divisao_id_fkey"
+            columns: ["divisao_id"]
+            isOneToOne: false
+            referencedRelation: "vw_estrutura_completa"
+            referencedColumns: ["divisao_id"]
+          },
+          {
+            foreignKeyName: "payment_requests_integrante_id_fkey"
+            columns: ["integrante_id"]
+            isOneToOne: false
+            referencedRelation: "integrantes_portal"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_requests_regional_id_fkey"
+            columns: ["regional_id"]
+            isOneToOne: false
+            referencedRelation: "regionais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_requests_regional_id_fkey"
+            columns: ["regional_id"]
+            isOneToOne: false
+            referencedRelation: "vw_estrutura_completa"
+            referencedColumns: ["regional_id"]
+          },
+        ]
+      }
+      payment_webhook_inbox: {
+        Row: {
+          acao: string | null
+          ambiente: string
+          erro: string | null
+          event_key: string
+          id: string
+          mp_order_id: string
+          processado_em: string | null
+          proxima_tentativa_em: string
+          recebido_em: string
+          status: string
+          tentativas: number
+        }
+        ComputedFields: never
+        Insert: {
+          acao?: string | null
+          ambiente: string
+          erro?: string | null
+          event_key: string
+          id?: string
+          mp_order_id: string
+          processado_em?: string | null
+          proxima_tentativa_em?: string
+          recebido_em?: string
+          status?: string
+          tentativas?: number
+        }
+        Update: {
+          acao?: string | null
+          ambiente?: string
+          erro?: string | null
+          event_key?: string
+          id?: string
+          mp_order_id?: string
+          processado_em?: string | null
+          proxima_tentativa_em?: string
+          recebido_em?: string
+          status?: string
+          tentativas?: number
+        }
+        Relationships: []
+      }
       pendencias_ajuste_roles: {
         Row: {
           alterado_por: string
@@ -4570,6 +4904,44 @@ export type Database = {
       }
       normalizar_divisao_texto: { Args: { texto: string }; Returns: string }
       normalize_divisao_text: { Args: { texto: string }; Returns: string }
+      payment_ao_confirmar: {
+        Args: { _request_id: string }
+        Returns: undefined
+      }
+      payment_armar_conciliacao: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      payment_criar_solicitacao: {
+        Args: {
+          _descricao: string
+          _divisao_id?: string
+          _integrante_id?: string
+          _metadados?: Json
+          _modulo_origem: string
+          _origem_id: string
+          _regional_id?: string
+          _user_id: string
+          _valor_centavos: number
+        }
+        Returns: string
+      }
+      payment_desarmar_conciliacao: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      payment_registrar_estado: {
+        Args: {
+          _admin_user_id?: string
+          _attempt_id: string
+          _detalhe?: string
+          _novo_status: string
+          _origem: string
+          _request_id: string
+          _tipo?: string
+        }
+        Returns: Json
+      }
       pd_acao: {
         Args: { _acao: string; _dados?: Json; _id: string }
         Returns: {
