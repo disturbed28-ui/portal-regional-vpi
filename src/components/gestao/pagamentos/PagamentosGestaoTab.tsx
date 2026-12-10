@@ -21,7 +21,8 @@ const SO_DIRETOR_REGIONAL = ["configuracao", "teste"];
 export const PagamentosGestaoTab = ({ readOnly = false }: { readOnly?: boolean }) => {
   const [params, setParams] = useSearchParams();
   const abas = readOnly ? ABAS.filter((a) => !SO_DIRETOR_REGIONAL.includes(a.value)) : ABAS;
-  const atual = abas.some((a) => a.value === params.get("pgTab")) ? params.get("pgTab")! : "visao-geral";
+  const solicitada = params.get("pgTab");
+  const atual = solicitada && abas.some((a) => a.value === solicitada) ? solicitada : "visao-geral";
 
   const trocar = (valor: string) => {
     const novo = new URLSearchParams(params);

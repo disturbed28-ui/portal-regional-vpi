@@ -9,7 +9,7 @@ export type StatusInterno = typeof STATUS_INTERNOS[number];
 
 export type Ambiente = 'teste' | 'producao';
 
-/** Produção fica bloqueada nesta etapa, mesmo que as chaves existam. */
+/** Trava de implantação: só muda após autorização expressa, nunca por cadastro de chaves. */
 export const PRODUCAO_LIBERADA = false;
 
 /** Validade de cada QR Code Pix (o Mercado Pago aceita de 30 minutos a 30 dias). */
@@ -121,7 +121,9 @@ export function interpretarOrder(
       return { ...base, status: 'confirmado', valorPagoCentavos: pago };
     }
     case 'refunded':
-      return { ...base, status: 'reembolsado' };
+      return { ...base, status: detalhe === 'partially_refunded' ? 'reembolso_parcial' : 'reembolsado' };
+    case 'expired':
+      return { ...base, status: 'expirado' };
     case 'processing':
       return { ...base, status: 'processando' };
     case 'created':
@@ -234,3 +236,15 @@ export function nivelAcessoPagamentos(f: FatosAcessoPagamentos): { ver: boolean;
   const ver = f.temTela && f.perfilAtivo && daRegional;
   return { ver, gerenciar: ver && f.diretorRegional };
 }
+
+/** Controle apenas da criação; confirmação e reembolso nunca dependem desta trava. */
+export function podeCriarPrimeiraReal(f: {
+  gestor: boolean; liberacaoExpressa: boolean; autorizada: boolean;
+  habilitada: boolean; credenciaisProntas: boolean;
+}): boolean {
+  return f.gestor && f.liberacaoExpressa && f.autorizada && f.habilitada && f.credenciaisProntas;
+}
+export const PRIMEIRA_REAL_CENTAVOS = 100;
+export const ORIGEM_PRIMEIRA_REAL = 'primeira_cobranca_real';
+/** Nunca aplicar aviso de um ambiente à cobrança de outro. */
+export const mesmoAmbiente = (aviso: Ambiente, cobranca: Ambiente) => aviso === cobranca;

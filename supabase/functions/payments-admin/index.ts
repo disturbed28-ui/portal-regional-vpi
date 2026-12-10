@@ -5,7 +5,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { autenticar, cobrancaNoEscopo, escopoPagamentos, json, type EscopoPagamentos } from '../_shared/pagamentos/acesso.ts';
 import { mpFetch, codigoDaFalha, segredoWebhookDoAmbiente, tokenDoAmbiente } from '../_shared/pagamentos/mp.ts';
-import { mensagemAmigavel, PRODUCAO_LIBERADA, resumirErroMp, STATUS_INTERNOS, VALIDADE_PIX_MINUTOS } from '../_shared/pagamentos/regras.ts';
+import { mensagemAmigavel, podeCriarPrimeiraReal, PRIMEIRA_REAL_CENTAVOS, ORIGEM_PRIMEIRA_REAL, PRODUCAO_LIBERADA, resumirErroMp, STATUS_INTERNOS, VALIDADE_PIX_MINUTOS } from '../_shared/pagamentos/regras.ts';
 
 const MODULO_TESTE = 'teste_integracao';
 const PAGINA = 30;
@@ -25,9 +25,12 @@ const Corpo = z.discriminatedUnion('acao', [
   z.object({ acao: z.literal('resumo'), filtros: Filtros }),
   z.object({ acao: z.literal('transacoes'), filtros: Filtros, pagina: z.number().int().min(0).max(1000).default(0) }),
   z.object({ acao: z.literal('detalhe'), request_id: z.string().uuid() }),
-  z.object({ acao: z.literal('configuracao') }),
-  z.object({ acao: z.literal('testar_integracao') }),
-  z.object({ acao: z.literal('logs') }),
+  z.object({ acao: z.literal('configuracao'), ambiente: z.enum(['teste','producao']).default('teste') }),
+  z.object({ acao: z.literal('testar_integracao'), ambiente: z.enum(['teste','producao']).default('teste') }),
+  z.object({ acao: z.literal('controlar_producao'), habilitar: z.boolean() }),
+  z.object({ acao: z.literal('criar_primeira_real'), confirmar_dinheiro_real: z.literal(true) }),
+  z.object({ acao: z.literal('reembolsar_teste'), request_id: z.string().uuid() }),
+  z.object({ acao: z.literal('logs'), ambiente: z.enum(['teste','producao']).default('teste') }),
   z.object({
     acao: z.literal('criar_teste'),
     valor_centavos: z.number().int().min(1).max(100000),
@@ -65,7 +68,7 @@ Deno.serve(async (req) => {
     if (corpo.acao === 'acesso') return json({ ver: escopo.permitido, gerenciar: escopo.gestor });
 
     if (!escopo.permitido || !escopo.regionalConta) return json({ error: 'Sem permissão para a área de pagamentos' }, 403);
-    const SO_GESTOR = ['configuracao', 'testar_integracao', 'criar_teste'];
+    const SO_GESTOR = ['configuracao', 'testar_integracao', 'criar_teste', 'controlar_producao', 'criar_primeira_real', 'reembolsar_teste'];
     if (SO_GESTOR.includes(corpo.acao) && !escopo.gestor) {
       return json({ error: 'Apenas o Diretor Regional pode acessar as configurações e gerar cobranças de teste.' }, 403);
     }
@@ -152,20 +155,20 @@ Deno.serve(async (req) => {
 
     if (corpo.acao === 'configuracao' || corpo.acao === 'testar_integracao') {
       if (corpo.acao === 'testar_integracao') {
-        const r = await mpFetch('teste', '/users/me', { timeoutMs: 10000 });
+        const r = await mpFetch(corpo.ambiente, '/users/me', { timeoutMs: 10000 });
         const ok = r.ok && r.corpo?.site_id === 'MLB';
         const mensagem = ok
-          ? 'Credencial de teste aceita pelo Mercado Pago (conta do Brasil).'
+          ? `Credencial de ${corpo.ambiente === 'teste' ? 'teste' : 'produção'} aceita pelo Mercado Pago (conta do Brasil).`
           : r.ok ? 'A credencial foi aceita, mas a conta não é do Brasil (MLB).'
           : `${mensagemAmigavel(codigoDaFalha(r))} (${resumirErroMp(r.status, null)})`;
-        await admin.from('payment_config').update({
+        await admin.from('payment_environment_config').update({
           ultimo_teste_em: new Date().toISOString(), ultimo_teste_ok: ok, ultimo_teste_mensagem: mensagem,
           ...(r.ok ? { ultima_comunicacao_em: new Date().toISOString() } : {}),
-        }).eq('id', true);
+        }).eq('ambiente', corpo.ambiente);
       }
-      const { data: config, error } = await admin.from('payment_config')
-        .select('ambiente_ativo, ultima_comunicacao_em, ultimo_webhook_em, ultimo_teste_em, ultimo_teste_ok, ultimo_teste_mensagem')
-        .eq('id', true).single();
+      const { data: config, error } = await admin.from('payment_environment_config')
+        .select('ambiente, novas_cobrancas_habilitadas, producao_autorizada, ultima_comunicacao_em, ultimo_webhook_em, ultimo_teste_em, ultimo_teste_ok, ultimo_teste_mensagem')
+        .eq('ambiente', corpo.ambiente).single();
       if (error) throw error;
       // Só informa SE cada chave existe — nunca o conteúdo.
       const credenciais = {
@@ -177,9 +180,10 @@ Deno.serve(async (req) => {
       return json({
         ...config,
         credenciais,
-        producao_liberada: PRODUCAO_LIBERADA,
-        integracao_pronta: credenciais.teste_access_token && credenciais.teste_webhook_secret,
-        webhook_url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/mercadopago-webhook`,
+        ambiente_ativo: corpo.ambiente,
+        producao_liberada: PRODUCAO_LIBERADA && config.producao_autorizada,
+        integracao_pronta: corpo.ambiente === 'teste' ? credenciais.teste_access_token && credenciais.teste_webhook_secret : credenciais.producao_access_token && credenciais.producao_webhook_secret,
+        webhook_url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/${corpo.ambiente === 'teste' ? 'mercadopago-webhook' : 'mercadopago-webhook-producao'}`,
         validade_pix_minutos: VALIDADE_PIX_MINUTOS,
       });
     }
@@ -187,13 +191,13 @@ Deno.serve(async (req) => {
     if (corpo.acao === 'logs') {
       const qEventos = admin.from('payment_events')
         .select('id, origem, tipo, status_anterior, status_novo, resultado, detalhe, mp_order_id, created_at, cobranca:payment_requests!inner(codigo, ambiente, regional_id)')
-        .eq('cobranca.regional_id', escopo.regionalConta)
+        .eq('cobranca.regional_id', escopo.regionalConta).eq('cobranca.ambiente', corpo.ambiente)
         .order('created_at', { ascending: false }).limit(100);
       const [{ data: eventos, error: e1 }, { data: avisos, error: e2 }] = await Promise.all([
         qEventos,
         admin.from('payment_webhook_inbox')
           .select('id, mp_order_id, acao, ambiente, recebido_em, status, tentativas, processado_em, erro')
-          .order('recebido_em', { ascending: false }).limit(100),
+          .eq('ambiente', corpo.ambiente).order('recebido_em', { ascending: false }).limit(100),
       ]);
       if (e1) throw e1;
       if (e2) throw e2;
@@ -207,7 +211,7 @@ Deno.serve(async (req) => {
         if (ordens.length) {
           const { data } = await admin.from('payment_attempts')
             .select('mp_order_id, cobranca:payment_requests!inner(regional_id)')
-            .in('mp_order_id', ordens).eq('cobranca.regional_id', escopo.regionalConta);
+            .in('mp_order_id', ordens).eq('cobranca.regional_id', escopo.regionalConta).eq('cobranca.ambiente', corpo.ambiente);
           for (const t of data ?? []) if (t.mp_order_id) permitidas.add(t.mp_order_id);
         }
         avisosVisiveis = avisosVisiveis.filter((a) => permitidas.has(a.mp_order_id));
@@ -216,6 +220,55 @@ Deno.serve(async (req) => {
         eventos: (eventos ?? []).map(({ cobranca, ...e }: any) => ({ ...e, codigo: cobranca?.codigo ?? null, ambiente: cobranca?.ambiente ?? null })),
         avisos: avisosVisiveis,
       });
+    }
+
+    if (corpo.acao === 'reembolsar_teste') {
+      // Recurso oficial de validação: nunca reembolsa dinheiro real nesta etapa.
+      const { data: cobranca, error } = await admin.from('payment_requests').select('id, ambiente, regional_id, status, tentativa_confirmada_id, modulo_origem')
+        .eq('id', corpo.request_id).eq('ambiente', 'teste').eq('modulo_origem', MODULO_TESTE).maybeSingle();
+      if (error) throw error;
+      if (!cobranca || !cobrancaNoEscopo(escopo, cobranca.regional_id)) return json({ error: 'Cobrança de teste não encontrada.' }, 404);
+      if (cobranca.status !== 'confirmado') return json({ error: 'Somente teste já confirmado pode ser reembolsado.' }, 409);
+      const { data: tentativa } = await admin.from('payment_attempts').select('mp_order_id').eq('id', cobranca.tentativa_confirmada_id).maybeSingle();
+      if (!tentativa?.mp_order_id) return json({ error: 'Order de teste não encontrada.' }, 409);
+      const r = await mpFetch('teste', `/v1/orders/${encodeURIComponent(tentativa.mp_order_id)}/refund`, {
+        method: 'POST', body: {}, idempotencyKey: `refund-test-${cobranca.id}-1`,
+      });
+      if (!r.ok) return json({ error: mensagemAmigavel(codigoDaFalha(r)), detalhe: resumirErroMp(r.status, r.corpo), status: r.status }, 502);
+      // Pedido não é confirmação; o webhook/consulta lê a order autenticada.
+      return json({ solicitado: true });
+    }
+
+    if (corpo.acao === 'controlar_producao') {
+      if (corpo.habilitar && !PRODUCAO_LIBERADA) return json({ error: 'Aguardando autorização expressa para liberar produção.' }, 403);
+      if (corpo.habilitar && (!tokenDoAmbiente('producao') || !segredoWebhookDoAmbiente('producao'))) {
+        return json({ error: 'Faltam credenciais de produção.' }, 409);
+      }
+      const { data, error } = await admin.rpc('payment_controlar_producao', { _user_id: user.id, _habilitar: corpo.habilitar });
+      if (error) return json({ error: 'Não foi possível alterar o controle de produção; verifique a autorização.' }, 403);
+      return json({ novas_cobrancas_habilitadas: data });
+    }
+    if (corpo.acao === 'criar_primeira_real') {
+      const { data: controle, error: erroControle } = await admin.from('payment_environment_config')
+        .select('producao_autorizada, novas_cobrancas_habilitadas').eq('ambiente', 'producao').single();
+      if (erroControle) throw erroControle;
+      if (!podeCriarPrimeiraReal({ gestor: escopo.gestor, liberacaoExpressa: PRODUCAO_LIBERADA,
+        autorizada: controle.producao_autorizada, habilitada: controle.novas_cobrancas_habilitadas,
+        credenciaisProntas: !!tokenDoAmbiente('producao') && !!segredoWebhookDoAmbiente('producao'),
+      })) return json({ error: 'Cobrança real bloqueada; aguarde autorização expressa e habilitação pelo Diretor Regional.' }, 403);
+      // Uma única solicitação, mesmo com cliques simultâneos; valor fixo no servidor.
+      const { data: perfil } = await admin.from('profiles').select('divisao_id').eq('id', user.id).maybeSingle();
+      const { data: nova, error } = await admin.from('payment_requests').upsert({
+        user_id: user.id, regional_id: escopo.regionalConta, divisao_id: perfil?.divisao_id ?? null,
+        modulo_origem: 'validacao_producao', origem_id: ORIGEM_PRIMEIRA_REAL,
+        descricao: 'Primeira cobrança real — validação VP1', valor_centavos: PRIMEIRA_REAL_CENTAVOS, ambiente: 'producao',
+      }, { onConflict: 'ambiente,modulo_origem,origem_id', ignoreDuplicates: true }).select('id').maybeSingle();
+      if (error) throw error;
+      if (nova) return json({ request_id: nova.id });
+      const { data: existente, error: erroExistente } = await admin.from('payment_requests').select('id')
+        .eq('ambiente', 'producao').eq('modulo_origem', 'validacao_producao').eq('origem_id', ORIGEM_PRIMEIRA_REAL).single();
+      if (erroExistente) throw erroExistente;
+      return json({ request_id: existente.id });
     }
 
     if (corpo.acao === 'criar_teste') {

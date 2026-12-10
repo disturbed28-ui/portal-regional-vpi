@@ -84,7 +84,9 @@ export async function carregarCobrancaAutorizada(sessao: Sessao, requestId: stri
   const escopo = await escopoPagamentos(sessao.admin, sessao.user.id);
   if (!escopo.regionalConta || cobranca.regional_id !== escopo.regionalConta) return naoEncontrada;
   const dono = cobranca.user_id === sessao.user.id && escopo.daRegional;
-  const autorizado = dono || escopo.gestor || (acao === 'consultar' && escopo.permitido);
+  const autorizado = acao === 'gerar' && cobranca.ambiente === 'producao'
+    ? escopo.gestor
+    : dono || escopo.gestor || (acao === 'consultar' && escopo.permitido);
   if (!autorizado) return naoEncontrada;
   return { cobranca };
 }

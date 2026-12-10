@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   assinarManifesto, centavosParaValorMp, nivelAcessoPagamentos, interpretarOrder, manifestoWebhook, minutosAteProximaConsulta,
-  resumirErroMp, validarAssinaturaWebhook, valorMpParaCentavos, type OrderMp,
+  podeCriarPrimeiraReal, PRIMEIRA_REAL_CENTAVOS, PRODUCAO_LIBERADA, mesmoAmbiente, resumirErroMp, validarAssinaturaWebhook, valorMpParaCentavos, type OrderMp,
 } from './regras.ts';
 
 const esperado = { externalReference: 'PGABC123-1', valorCentavos: 5000 };
@@ -74,6 +74,8 @@ describe('Pagamentos: demais status da API de Orders', () => {
     ['canceled', 'canceled', 'cancelado'],
     ['failed', 'failed', 'rejeitado'],
     ['refunded', 'refunded', 'reembolsado'],
+    ['refunded', 'partially_refunded', 'reembolso_parcial'],
+    ['expired', 'expired', 'expirado'],
     ['processed', 'partially_refunded', 'reembolso_parcial'],
     ['charged_back', 'in_process', 'divergencia'],
   ];
@@ -146,5 +148,37 @@ describe('acesso à integração financeira', () => {
   });
   test('sem regional dona configurada, ninguém entra', () => {
     expect(nivelAcessoPagamentos({ ...base, regionalDaConta: null, regionalDoPerfil: null })).toEqual({ ver: false, gerenciar: false });
+  });
+});
+
+
+describe('preparação de produção', () => {
+  const pronto = { gestor: true, liberacaoExpressa: true, autorizada: true, habilitada: true, credenciaisProntas: true };
+  test('primeira cobrança é de R$ 1,00 e a implantação permanece bloqueada', () => {
+    expect(PRIMEIRA_REAL_CENTAVOS).toBe(100);
+    expect(PRODUCAO_LIBERADA).toBe(false);
+  });
+  test('credenciais não habilitam dinheiro real sem autorização expressa', () => {
+    expect(podeCriarPrimeiraReal({ ...pronto, liberacaoExpressa: false })).toBe(false);
+    expect(podeCriarPrimeiraReal({ ...pronto, autorizada: false })).toBe(false);
+  });
+  test('Bala e demais leitores não podem gerar cobrança real', () => {
+    expect(podeCriarPrimeiraReal({ ...pronto, gestor: false })).toBe(false);
+  });
+  test('desabilitar novas cobranças bloqueia sua geração', () => {
+    expect(podeCriarPrimeiraReal({ ...pronto, habilitada: false })).toBe(false);
+    expect(podeCriarPrimeiraReal(pronto)).toBe(true);
+  });
+  test('pagamento já creditado continua reconhecido com novas cobranças desabilitadas', () => {
+    expect(podeCriarPrimeiraReal({ ...pronto, habilitada: false })).toBe(false);
+    expect(interpretarOrder(paga(), esperado).status).toBe('confirmado');
+  });
+  test('não gera cobrança real sem as duas credenciais', () => {
+    expect(podeCriarPrimeiraReal({ ...pronto, credenciaisProntas: false })).toBe(false);
+  });
+  test('avisos de produção nunca alteram testes e vice-versa', () => {
+    expect(mesmoAmbiente('teste', 'producao')).toBe(false);
+    expect(mesmoAmbiente('producao', 'teste')).toBe(false);
+    expect(mesmoAmbiente('producao', 'producao')).toBe(true);
   });
 });

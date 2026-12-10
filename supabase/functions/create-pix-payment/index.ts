@@ -4,9 +4,9 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { autenticar, carregarCobrancaAutorizada, json, visaoDaCobranca } from '../_shared/pagamentos/acesso.ts';
 import { aplicarOrder, armarConciliacao, marcarComunicacao, type CobrancaLocal, type TentativaLocal } from '../_shared/pagamentos/conciliacao.ts';
-import { codigoDaFalha, falhaTemporaria, mpFetch } from '../_shared/pagamentos/mp.ts';
+import { codigoDaFalha, falhaTemporaria, mpFetch, tokenDoAmbiente, segredoWebhookDoAmbiente } from '../_shared/pagamentos/mp.ts';
 import {
-  centavosParaValorMp, mensagemAmigavel, PRODUCAO_LIBERADA, resumirErroMp, VALIDADE_PIX_MINUTOS, type OrderMp,
+  centavosParaValorMp, mensagemAmigavel, podeCriarPrimeiraReal, PRODUCAO_LIBERADA, resumirErroMp, VALIDADE_PIX_MINUTOS, type OrderMp,
 } from '../_shared/pagamentos/regras.ts';
 
 const Corpo = z.object({ request_id: z.string().uuid() });
@@ -33,9 +33,17 @@ Deno.serve(async (req) => {
 
     const carregada = await carregarCobrancaAutorizada(sessao, corpo.data.request_id, 'gerar');
     if (carregada.resposta) return carregada.resposta;
-    const cobranca = carregada.cobranca!;
+    const cobranca = carregada.cobranca;
+    if (!cobranca) return json({ error: 'Cobrança não encontrada' }, 404);
 
-    if (cobranca.ambiente === 'producao' && !PRODUCAO_LIBERADA) {
+    const { data: controle, error: erroControle } = await admin.from('payment_environment_config')
+      .select('producao_autorizada, novas_cobrancas_habilitadas').eq('ambiente', cobranca.ambiente).single();
+    if (erroControle) throw erroControle;
+    if (cobranca.ambiente === 'producao' && !podeCriarPrimeiraReal({
+      gestor: true, liberacaoExpressa: PRODUCAO_LIBERADA, autorizada: controle.producao_autorizada,
+      habilitada: controle.novas_cobrancas_habilitadas,
+      credenciaisProntas: !!tokenDoAmbiente('producao') && !!segredoWebhookDoAmbiente('producao'),
+    })) {
       return json({ error: mensagemAmigavel('producao_bloqueada'), codigo: 'producao_bloqueada' }, 403);
     }
     if (NAO_GERA_NOVA[cobranca.status]) {
@@ -133,7 +141,7 @@ Deno.serve(async (req) => {
       return json({ error: mensagemAmigavel(codigo), codigo }, status);
     }
 
-    await marcarComunicacao(admin);
+    await marcarComunicacao(admin, cobranca.ambiente);
     const validadeLocal = new Date(Date.now() + VALIDADE_PIX_MINUTOS * 60_000).toISOString();
     const { statusAtual } = await aplicarOrder(
       admin, tentativa as TentativaLocal, cobranca as CobrancaLocal, r.corpo as OrderMp, 'criacao',

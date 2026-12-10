@@ -46,7 +46,7 @@ export interface DetalhePagamento {
   eventos: EventoPagamento[];
 }
 
-export const NOMES_MODULO: Record<string, string> = { teste_integracao: "Teste de integração" };
+export const NOMES_MODULO: Record<string, string> = { teste_integracao: "Teste de integração", validacao_producao: "Primeira cobrança real" };
 export const nomeModulo = (m: string) => NOMES_MODULO[m] ?? m.replace(/_/g, " ");
 
 export const NOMES_ORIGEM: Record<string, string> = {

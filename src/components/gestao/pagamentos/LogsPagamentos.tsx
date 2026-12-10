@@ -6,7 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { pagamentosAdmin } from "@/lib/pagamentos";
 import { EventosPagamentoLista } from "./EventosPagamentoLista";
-import { dataHora, type EventoPagamento } from "./tipos";
+import { dataHora, useFiltrosPagamentos, type EventoPagamento } from "./tipos";
+
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface Aviso {
   id: string; mp_order_id: string; acao: string | null; ambiente: string; recebido_em: string;
@@ -18,14 +20,19 @@ const STATUS_AVISO: Record<string, string> = {
 };
 
 export const LogsPagamentos = () => {
+  const [filtros, alterar] = useFiltrosPagamentos();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: ["pagamentos-logs"],
-    queryFn: () => pagamentosAdmin<{ eventos: EventoPagamento[]; avisos: Aviso[] }>("logs"),
+    queryKey: ["pagamentos-logs", filtros.ambiente],
+    queryFn: () => pagamentosAdmin<{ eventos: EventoPagamento[]; avisos: Aviso[] }>("logs", { ambiente: filtros.ambiente }),
   });
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-between gap-2">
+        <Select value={filtros.ambiente} onValueChange={(v) => alterar({ ambiente: v === "producao" ? "producao" : "teste" })}>
+          <SelectTrigger aria-label="Ambiente dos avisos" className="w-full sm:w-64"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="teste">Teste — sem dinheiro real</SelectItem><SelectItem value="producao">Produção — dinheiro real</SelectItem></SelectContent>
+        </Select>
         <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
           <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} /> Atualizar
         </Button>

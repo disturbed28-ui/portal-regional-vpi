@@ -4,7 +4,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { codigoDaFalha, mpFetch } from './mp.ts';
 import {
-  interpretarOrder, MAX_TENTATIVAS_WEBHOOK, minutosAteProximaConsulta, resumirErroMp,
+  interpretarOrder, mesmoAmbiente, MAX_TENTATIVAS_WEBHOOK, minutosAteProximaConsulta, resumirErroMp,
   type Ambiente, type OrderMp,
 } from './regras.ts';
 
@@ -29,8 +29,8 @@ export interface CobrancaLocal {
 
 const emMinutos = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
 
-export async function marcarComunicacao(admin: SupabaseClient) {
-  await admin.from('payment_config').update({ ultima_comunicacao_em: new Date().toISOString() }).eq('id', true);
+export async function marcarComunicacao(admin: SupabaseClient, ambiente: Ambiente) {
+  await admin.from('payment_environment_config').update({ ultima_comunicacao_em: new Date().toISOString() }).eq('ambiente', ambiente);
 }
 
 /** Grava o retrato da order na tentativa e pede a mudança de status da cobrança. */
@@ -128,7 +128,7 @@ export async function conciliarTentativa(
     return { ok: false, codigo };
   }
 
-  await marcarComunicacao(admin);
+  await marcarComunicacao(admin, cobranca.ambiente);
   try {
     const { statusAtual } = await aplicarOrder(admin, tentativa, cobranca, r.corpo as OrderMp, origem, controle);
     return { ok: true, status: statusAtual };
@@ -164,6 +164,7 @@ export async function processarNotificacao(
     .from('payment_attempts')
     .select('id, request_id, ativa, mp_order_id, external_reference, tentativas_consulta, expira_em, cobranca:payment_requests!inner(id, valor_centavos, ambiente, status)')
     .eq('mp_order_id', aviso.mp_order_id)
+    .eq('cobranca.ambiente', aviso.ambiente)
     .maybeSingle();
   if (error) return finalizar('falha', 'falha_leitura');
 
@@ -174,11 +175,7 @@ export async function processarNotificacao(
   }
 
   const cobranca = tentativa.cobranca as unknown as CobrancaLocal;
-  if (cobranca.ambiente !== aviso.ambiente) {
-    await admin.from('payment_events').insert({
-      request_id: cobranca.id, attempt_id: tentativa.id, mp_order_id: aviso.mp_order_id,
-      origem: 'webhook', tipo: 'ambiente_divergente', status_anterior: cobranca.status, resultado: 'ignorado',
-    });
+  if (!mesmoAmbiente(aviso.ambiente, cobranca.ambiente)) {
     return finalizar('ignorado', 'ambiente_divergente');
   }
 

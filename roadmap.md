@@ -107,3 +107,9 @@
 # Expansão — retorno da divisão
 - [x] Trocar baixa do DD por resultado e observação opcional enviados ao DR por WhatsApp, sem mudar o status.
 - [x] Gravação e retirada conferidas com ficha temporária; DR viu retorno na pendência e na ficha. Baixa direta do DD bloqueada e RPC recusou remetente DR; sete testes passaram, janelas conferidas em 360/1280 px. Mensagem pronta conferida sem envio real, ficha e logs de teste removidos. Falta publicar a tela no portal.
+
+# Central de Pagamentos — preparação de produção
+- [ ] Isolar credenciais, avisos, configurações e registros por ambiente, preservando o histórico.
+- [ ] Preparar controle exclusivo do DR VP1 e primeira cobrança fixa de R$ 1,00, sem liberação automática.
+- [ ] Conferir documentação oficial de tarifas, reembolsos, expiração e divergências; testar regras e permissões.
+- [ ] Disponibilizar endereço e formulário seguro de produção; aguardar credenciais e autorização para cobrança real.

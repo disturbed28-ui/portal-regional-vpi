@@ -1,0 +1,1 @@
+CREATE INDEX payment_config_events_ambiente_data_idx ON public.payment_config_events(ambiente,created_at DESC);

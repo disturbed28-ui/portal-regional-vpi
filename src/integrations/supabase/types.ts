@@ -2865,6 +2865,76 @@ export type Database = {
           },
         ]
       }
+      payment_config_events: {
+        Row: {
+          admin_user_id: string
+          ambiente: string
+          created_at: string
+          id: string
+          novas_cobrancas_habilitadas: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          admin_user_id: string
+          ambiente: string
+          created_at?: string
+          id?: string
+          novas_cobrancas_habilitadas: boolean
+        }
+        Update: {
+          admin_user_id?: string
+          ambiente?: string
+          created_at?: string
+          id?: string
+          novas_cobrancas_habilitadas?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_config_events_ambiente_fkey"
+            columns: ["ambiente"]
+            isOneToOne: false
+            referencedRelation: "payment_environment_config"
+            referencedColumns: ["ambiente"]
+          },
+        ]
+      }
+      payment_environment_config: {
+        Row: {
+          ambiente: string
+          novas_cobrancas_habilitadas: boolean
+          producao_autorizada: boolean
+          ultima_comunicacao_em: string | null
+          ultimo_teste_em: string | null
+          ultimo_teste_mensagem: string | null
+          ultimo_teste_ok: boolean | null
+          ultimo_webhook_em: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ambiente: string
+          novas_cobrancas_habilitadas?: boolean
+          producao_autorizada?: boolean
+          ultima_comunicacao_em?: string | null
+          ultimo_teste_em?: string | null
+          ultimo_teste_mensagem?: string | null
+          ultimo_teste_ok?: boolean | null
+          ultimo_webhook_em?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ambiente?: string
+          novas_cobrancas_habilitadas?: boolean
+          producao_autorizada?: boolean
+          ultima_comunicacao_em?: string | null
+          ultimo_teste_em?: string | null
+          ultimo_teste_mensagem?: string | null
+          ultimo_teste_ok?: boolean | null
+          ultimo_webhook_em?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       payment_events: {
         Row: {
           admin_user_id: string | null
@@ -4952,6 +5022,10 @@ export type Database = {
       payment_armar_conciliacao: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      payment_controlar_producao: {
+        Args: { _habilitar: boolean; _user_id: string }
+        Returns: boolean
       }
       payment_criar_solicitacao: {
         Args: {

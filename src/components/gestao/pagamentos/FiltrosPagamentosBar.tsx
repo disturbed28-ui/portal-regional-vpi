@@ -24,7 +24,7 @@ export const FiltrosPagamentosBar = ({ filtros, onChange, divisoes, modulos }: P
     >
       {filtros.ambiente === "teste"
         ? "Mostrando somente o AMBIENTE DE TESTE — nenhum valor abaixo é dinheiro real."
-        : "Mostrando somente PRODUÇÃO (pagamentos reais). Produção ainda não está habilitada nesta etapa."}
+        : "PRODUÇÃO — DINHEIRO REAL. Somente registros de produção."}
     </div>
     <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
       <div className="space-y-1">
