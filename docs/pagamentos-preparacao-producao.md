@@ -34,3 +34,8 @@ A referência oficial da consulta de Orders não documenta `fee_details` nem `ne
 - https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/integration-test/pix.md
 - https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/payment-management/refunds-cancellations
 - https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-api/get-order/get
+
+## Liberação de 10/12/2026 (22:53 UTC)
+- Autorização expressa do Diretor Regional registrada: trava de implantação liberada e produção autorizada no banco. O interruptor "Novas cobranças reais" segue desligado até o Diretor Regional ligá-lo na tela.
+- O banco continua aceitando em produção somente a primeira cobrança real de R$ 1,00 (origem única, Diretor Regional VP1). Qualquer outra cobrança real exige nova etapa e nova autorização.
+- Pendente: gerar e pagar a cobrança de R$ 1,00 e comprovar a confirmação pelo Webhook de produção.

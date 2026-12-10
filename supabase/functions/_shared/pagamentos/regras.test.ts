@@ -154,9 +154,9 @@ describe('acesso à integração financeira', () => {
 
 describe('preparação de produção', () => {
   const pronto = { gestor: true, liberacaoExpressa: true, autorizada: true, habilitada: true, credenciaisProntas: true };
-  test('primeira cobrança é de R$ 1,00 e a implantação permanece bloqueada', () => {
+  test('primeira cobrança é de R$ 1,00 e a implantação foi liberada por autorização expressa', () => {
     expect(PRIMEIRA_REAL_CENTAVOS).toBe(100);
-    expect(PRODUCAO_LIBERADA).toBe(false);
+    expect(PRODUCAO_LIBERADA).toBe(true);
   });
   test('credenciais não habilitam dinheiro real sem autorização expressa', () => {
     expect(podeCriarPrimeiraReal({ ...pronto, liberacaoExpressa: false })).toBe(false);

@@ -10,7 +10,7 @@ export type StatusInterno = typeof STATUS_INTERNOS[number];
 export type Ambiente = 'teste' | 'producao';
 
 /** Trava de implantação: só muda após autorização expressa, nunca por cadastro de chaves. */
-export const PRODUCAO_LIBERADA = false;
+export const PRODUCAO_LIBERADA = true;
 
 /** Validade de cada QR Code Pix (o Mercado Pago aceita de 30 minutos a 30 dias). */
 export const VALIDADE_PIX_MINUTOS = 30;
