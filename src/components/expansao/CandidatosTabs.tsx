@@ -18,6 +18,7 @@ import {
 import { BaixaDialog, type BaixaPayload } from "@/components/expansao/BaixaDialog";
 import { ChevronDown, Send, Phone, IdCard } from "lucide-react";
 import { toast } from "sonner";
+import { RETORNOS_DIVISAO, type RetornoDivisao } from "@/lib/expansaoPendencias";
 
 const notify = (m: string, e = false) =>
   (e ? toast.error : toast.success)(m, { duration: 6000, dismissible: false });
@@ -256,6 +257,15 @@ function EnviadoInfoDD({ c, profile }: { c: ExpansaoCandidato; profile: any }) {
         <Phone className="h-3 w-3 shrink-0 text-muted-foreground" />
         <span><span className="font-medium">Diretor:</span> {diretorNome}{c.enviado_em ? ` · ${fmtDataHora(c.enviado_em)}` : ""}</span>
       </div>
+      {c.retorno_dd_status && RETORNOS_DIVISAO[c.retorno_dd_status as RetornoDivisao] && (
+        <div className="rounded border border-teal-300 dark:border-teal-700 bg-background p-2 space-y-1">
+          <p className="font-semibold">Retorno da divisão: {RETORNOS_DIVISAO[c.retorno_dd_status as RetornoDivisao].label}</p>
+          <p className="text-muted-foreground">
+            {c.retorno_dd_por_nome ? `${c.retorno_dd_por_nome} · ` : ""}{fmtDataHora(c.retorno_dd_em)}
+          </p>
+          {c.retorno_dd_observacao && <p className="break-words whitespace-pre-wrap">Obs.: {c.retorno_dd_observacao}</p>}
+        </div>
+      )}
       {diretorTelefone ? (
         <BotaoEnviarWhatsApp
           telefone={diretorTelefone}

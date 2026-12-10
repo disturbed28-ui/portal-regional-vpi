@@ -54,6 +54,11 @@ export interface ExpansaoCandidato {
   contato_em: string | null;
   reportado_em: string | null;
   reportado_por: string | null;
+  retorno_dd_status: string | null;
+  retorno_dd_observacao: string | null;
+  retorno_dd_em: string | null;
+  retorno_dd_por: string | null;
+  retorno_dd_por_nome: string | null;
   created_at: string;
   updated_at: string;
   divisoes?: { id: string; nome: string } | null;

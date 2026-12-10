@@ -197,6 +197,13 @@
       "when": 1796843462373,
       "tag": "0027_pagamentos_exclusivo_regional",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796920651525,
+      "tag": "0028_expansao_retorno_divisao",
+      "breakpoints": true
     }
   ]
 }

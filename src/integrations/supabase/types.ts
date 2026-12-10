@@ -1691,6 +1691,11 @@ export type Database = {
           regional_id: string | null
           reportado_em: string | null
           reportado_por: string | null
+          retorno_dd_em: string | null
+          retorno_dd_observacao: string | null
+          retorno_dd_por: string | null
+          retorno_dd_por_nome: string | null
+          retorno_dd_status: string | null
           rg: string | null
           status: Database["public"]["Enums"]["expansao_status"]
           tamanho_camiseta: string | null
@@ -1738,6 +1743,11 @@ export type Database = {
           regional_id?: string | null
           reportado_em?: string | null
           reportado_por?: string | null
+          retorno_dd_em?: string | null
+          retorno_dd_observacao?: string | null
+          retorno_dd_por?: string | null
+          retorno_dd_por_nome?: string | null
+          retorno_dd_status?: string | null
           rg?: string | null
           status?: Database["public"]["Enums"]["expansao_status"]
           tamanho_camiseta?: string | null
@@ -1784,6 +1794,11 @@ export type Database = {
           regional_id?: string | null
           reportado_em?: string | null
           reportado_por?: string | null
+          retorno_dd_em?: string | null
+          retorno_dd_observacao?: string | null
+          retorno_dd_por?: string | null
+          retorno_dd_por_nome?: string | null
+          retorno_dd_status?: string | null
           rg?: string | null
           status?: Database["public"]["Enums"]["expansao_status"]
           tamanho_camiseta?: string | null

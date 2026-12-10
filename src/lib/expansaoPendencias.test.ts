@@ -27,3 +27,35 @@ describe("fichas de expansão nas pendências do Diretor Regional", () => {
     expect(diasDesde("2026-12-01T12:00:00Z", new Date("2026-12-10T12:00:00Z"))).toBe(9);
   });
 });
+
+// @ts-expect-error bun test runtime
+import { describe as describeRetorno, expect as expectRetorno, it as itRetorno } from "bun:test";
+import { etapaComRetorno, fichaAguardaRetornoDivisao, mensagemRetornoDivisao } from "./expansaoPendencias";
+
+describeRetorno("retorno do Diretor de Divisão ao Diretor Regional", () => {
+  itRetorno("a ficha sai da caixa da divisão depois do retorno final, mas não com 'ainda em contato'", () => {
+    expectRetorno(fichaAguardaRetornoDivisao({ status: "enviado", retorno_dd_status: null })).toBe(true);
+    expectRetorno(fichaAguardaRetornoDivisao({ status: "enviado", retorno_dd_status: "em_contato" })).toBe(true);
+    expectRetorno(fichaAguardaRetornoDivisao({ status: "enviado", retorno_dd_status: "efetivado" })).toBe(false);
+    expectRetorno(fichaAguardaRetornoDivisao({ status: "enviado", retorno_dd_status: "desistente" })).toBe(false);
+    expectRetorno(fichaAguardaRetornoDivisao({ status: "efetivado", retorno_dd_status: null })).toBe(false);
+    expectRetorno(fichaAguardaRetornoDivisao({ status: "pendente" })).toBe(false);
+  });
+
+  itRetorno("a observação é opcional na mensagem ao Diretor Regional", () => {
+    const base = { candidatoNome: "João Silva", candidatoColete: "Jota", divisao: "DIVISAO X - SP", link: "https://vp1.app.br/expansao?aba=candidatos&ficha=1" };
+    const sem = mensagemRetornoDivisao({ ...base, retorno: "desistente", observacao: "  " });
+    expectRetorno(sem).toContain("Resultado: DESISTIU");
+    expectRetorno(sem).not.toContain("Observação");
+    const com = mensagemRetornoDivisao({ ...base, retorno: "efetivado", observacao: "Já subiu a ficha" });
+    expectRetorno(com).toContain("Resultado: EFETIVOU");
+    expectRetorno(com).toContain("Observação: Já subiu a ficha");
+    expectRetorno(com).toContain(base.link);
+  });
+
+  itRetorno("o Diretor Regional vê o retorno recebido na etapa da ficha", () => {
+    expectRetorno(etapaComRetorno("enviado", "efetivado")).toContain("efetivou");
+    expectRetorno(etapaComRetorno("enviado", null)).toBe("Com o Diretor de Divisão, aguardando baixa");
+    expectRetorno(etapaComRetorno("efetivado", "efetivado")).toBe("Efetivado — falta reportar à Expansão");
+  });
+});

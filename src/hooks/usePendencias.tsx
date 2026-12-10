@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { STATUS_EXPANSAO_EM_ABERTO, dataEtapaFichaExpansao, diasDesde, ehDiretorRegionalTitular, etapaFichaExpansao, linkFichaExpansao } from "@/lib/expansaoPendencias";
+import { STATUS_EXPANSAO_EM_ABERTO, dataEtapaFichaExpansao, diasDesde, ehDiretorRegionalTitular, etapaComRetorno, fichaAguardaRetornoDivisao, linkFichaExpansao } from "@/lib/expansaoPendencias";
 import { supabase } from '@/integrations/supabase/client';
 import { STATUS_LABEL, formatarNumeroPD, type PdStatus } from '@/lib/processoDisciplinar';
 
@@ -170,6 +170,10 @@ interface ExpansaoBaixaDetalhes {
   divisao_texto: string;
   expansao_nome: string | null;
   enviado_em: string | null;
+  regional_id: string | null;
+  divisao_id: string | null;
+  retorno_dd_status: string | null;
+  retorno_dd_em: string | null;
 }
 
 interface ExpansaoRegionalDetalhes {
@@ -182,6 +186,10 @@ interface ExpansaoRegionalDetalhes {
   divisao_texto: string | null;
   expansao_nome: string | null;
   data_recebimento: string | null;
+  retorno_dd_status: string | null;
+  retorno_dd_observacao: string | null;
+  retorno_dd_em: string | null;
+  retorno_dd_por_nome: string | null;
 }
 
 interface PdDetalhes {
@@ -1088,7 +1096,7 @@ export const usePendencias = (
 
 
       // 5.3 Expansão: candidatos enviados ao DD aguardando baixa
-      // O Diretor de Divisão TITULAR dá baixa pela própria modal, sem acessar a tela de Expansão.
+      // O Diretor de Divisão TITULAR envia o retorno ao Diretor Regional pela própria modal; a baixa é do Diretor Regional.
       // IMPORTANTE: só o Diretor TITULAR da divisão vê esta pendência — nem o Sub Diretor,
       // nem os demais integrantes da divisão (mesmo que tenham a role diretor_divisao).
       let ehDiretorTitularDivisao = false;
@@ -1119,20 +1127,20 @@ export const usePendencias = (
 
         const { data: candidatosExp, error: candidatosExpError } = await supabase
           .from('expansao_candidatos')
-          .select('id, nome_completo, nome_colete, telefone, cpf, profissao, endereco_cidade, expansao_nome, enviado_em')
+          .select('id, status, regional_id, divisao_id, nome_completo, nome_colete, telefone, cpf, profissao, endereco_cidade, expansao_nome, enviado_em, retorno_dd_status, retorno_dd_em')
           .eq('status', 'enviado')
           .eq('divisao_id', divisaoId);
 
         if (candidatosExpError) {
           console.error('[usePendencias] Erro ao buscar candidatos de expansão:', candidatosExpError);
         } else if (candidatosExp) {
-          for (const cand of candidatosExp) {
+          for (const cand of (candidatosExp as any[]).filter(fichaAguardaRetornoDivisao)) {
             todasPendencias.push({
               registro_id: 0,
               nome_colete: cand.nome_colete || cand.nome_completo || 'Candidato',
               divisao_texto: divisaoNome,
               tipo: 'expansao_baixa',
-              detalhe: '🧭 Candidato da Expansão aguardando baixa',
+              detalhe: cand.retorno_dd_status === 'em_contato' ? '🧭 Candidato da Expansão: falta o retorno final' : '🧭 Candidato da Expansão aguardando seu retorno',
               data_ref: cand.enviado_em || new Date().toISOString(),
               detalhes_completos: {
                 candidato_id: cand.id,
@@ -1145,6 +1153,10 @@ export const usePendencias = (
                 divisao_texto: divisaoNome,
                 expansao_nome: cand.expansao_nome,
                 enviado_em: cand.enviado_em,
+                regional_id: cand.regional_id,
+                divisao_id: cand.divisao_id,
+                retorno_dd_status: cand.retorno_dd_status,
+                retorno_dd_em: cand.retorno_dd_em,
               } as ExpansaoBaixaDetalhes,
             });
           }
@@ -1168,7 +1180,7 @@ export const usePendencias = (
         if (ehDiretorRegionalTitular(meuCargoReg?.cargo_grau_texto)) {
           const { data: fichasAbertas, error: fichasError } = await supabase
             .from('expansao_candidatos')
-            .select('id, status, nome_completo, nome_colete, expansao_nome, data_recebimento, created_at, enviado_em, baixa_em, divisoes:divisao_id(nome)')
+            .select('id, status, nome_completo, nome_colete, expansao_nome, data_recebimento, created_at, enviado_em, baixa_em, retorno_dd_status, retorno_dd_observacao, retorno_dd_em, retorno_dd_por_nome, divisoes:divisao_id(nome)')
             .eq('regional_id', regionalId)
             .in('status', [...STATUS_EXPANSAO_EM_ABERTO]);
 
@@ -1176,7 +1188,7 @@ export const usePendencias = (
             console.error('[usePendencias] Erro ao buscar fichas de expansão da regional:', fichasError);
           } else {
             for (const f of (fichasAbertas || []) as any[]) {
-              const etapa = etapaFichaExpansao(f.status)?.etapa || f.status;
+              const etapa = etapaComRetorno(f.status, f.retorno_dd_status);
               const dataEtapa = dataEtapaFichaExpansao(f);
               const dias = diasDesde(dataEtapa);
               const divisaoNome = f.divisoes?.nome || null;
@@ -1197,6 +1209,10 @@ export const usePendencias = (
                   divisao_texto: divisaoNome,
                   expansao_nome: f.expansao_nome,
                   data_recebimento: f.data_recebimento,
+                  retorno_dd_status: f.retorno_dd_status,
+                  retorno_dd_observacao: f.retorno_dd_observacao,
+                  retorno_dd_em: f.retorno_dd_em,
+                  retorno_dd_por_nome: f.retorno_dd_por_nome,
                 } as ExpansaoRegionalDetalhes,
               });
             }
