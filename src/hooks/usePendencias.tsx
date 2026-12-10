@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { STATUS_EXPANSAO_EM_ABERTO, dataEtapaFichaExpansao, diasDesde, ehDiretorRegionalTitular, etapaFichaExpansao, linkFichaExpansao } from "@/lib/expansaoPendencias";
 import { supabase } from '@/integrations/supabase/client';
 import { STATUS_LABEL, formatarNumeroPD, type PdStatus } from '@/lib/processoDisciplinar';
 
@@ -171,6 +172,18 @@ interface ExpansaoBaixaDetalhes {
   enviado_em: string | null;
 }
 
+interface ExpansaoRegionalDetalhes {
+  candidato_id: string;
+  status: string;
+  etapa: string;
+  dias_na_etapa: number;
+  link: string;
+  nome_completo: string | null;
+  divisao_texto: string | null;
+  expansao_nome: string | null;
+  data_recebimento: string | null;
+}
+
 interface PdDetalhes {
   pd_id: string;
   numero: number | null;
@@ -186,14 +199,14 @@ interface PdDetalhes {
 interface Pendencia {
   nome_colete: string;
   divisao_texto: string;
-  tipo: 'mensalidade' | 'afastamento' | 'delta' | 'evento_cancelado' | 'treinamento_aprovador' | 'treinamento_integrante' | 'estagio_aprovador' | 'estagio_integrante' | 'ajuste_roles' | 'desligamento_compulsorio' | 'dados_desatualizados' | 'flyer_pendente' | 'estagio_vencido' | 'expansao_baixa' | 'cadastro_pendente' | 'pd';
+  tipo: 'mensalidade' | 'afastamento' | 'delta' | 'evento_cancelado' | 'treinamento_aprovador' | 'treinamento_integrante' | 'estagio_aprovador' | 'estagio_integrante' | 'ajuste_roles' | 'desligamento_compulsorio' | 'dados_desatualizados' | 'flyer_pendente' | 'estagio_vencido' | 'expansao_baixa' | 'expansao_regional' | 'cadastro_pendente' | 'pd';
   detalhe: string;
   data_ref: string;
   registro_id: number;
-  detalhes_completos: MensalidadeDetalhes | AfastamentoDetalhes | DeltaDetalhes | EventoCanceladoDetalhes | TreinamentoAprovadorDetalhes | TreinamentoIntegranteDetalhes | EstagioAprovadorDetalhes | EstagioIntegranteDetalhes | AjusteRolesDetalhes | DesligamentoCompulsorioDetalhes | DadosDesatualizadosDetalhes | FlyerPendenteDetalhes | EstagioVencidoDetalhes | ExpansaoBaixaDetalhes | CadastroPendenteDetalhes | PdDetalhes;
+  detalhes_completos: MensalidadeDetalhes | AfastamentoDetalhes | DeltaDetalhes | EventoCanceladoDetalhes | TreinamentoAprovadorDetalhes | TreinamentoIntegranteDetalhes | EstagioAprovadorDetalhes | EstagioIntegranteDetalhes | AjusteRolesDetalhes | DesligamentoCompulsorioDetalhes | DadosDesatualizadosDetalhes | FlyerPendenteDetalhes | EstagioVencidoDetalhes | ExpansaoBaixaDetalhes | ExpansaoRegionalDetalhes | CadastroPendenteDetalhes | PdDetalhes;
 }
 
-export type { Pendencia, MensalidadeDetalhes, AfastamentoDetalhes, DeltaDetalhes, EventoCanceladoDetalhes, TreinamentoAprovadorDetalhes, TreinamentoIntegranteDetalhes, EstagioAprovadorDetalhes, EstagioIntegranteDetalhes, AjusteRolesDetalhes, DesligamentoCompulsorioDetalhes, DadosDesatualizadosDetalhes, FlyerPendenteDetalhes, EstagioVencidoDetalhes, ExpansaoBaixaDetalhes, CadastroPendenteDetalhes, PdDetalhes };
+export type { Pendencia, MensalidadeDetalhes, AfastamentoDetalhes, DeltaDetalhes, EventoCanceladoDetalhes, TreinamentoAprovadorDetalhes, TreinamentoIntegranteDetalhes, EstagioAprovadorDetalhes, EstagioIntegranteDetalhes, AjusteRolesDetalhes, DesligamentoCompulsorioDetalhes, DadosDesatualizadosDetalhes, FlyerPendenteDetalhes, EstagioVencidoDetalhes, ExpansaoBaixaDetalhes, ExpansaoRegionalDetalhes, CadastroPendenteDetalhes, PdDetalhes };
 
 export const usePendencias = (
   userId: string | undefined,
@@ -1138,6 +1151,57 @@ export const usePendencias = (
         }
         console.log('[usePendencias] Candidatos de expansão encontrados:',
           todasPendencias.filter(p => p.tipo === 'expansao_baixa').length);
+      }
+
+      // 5.35 Expansão: fichas da regional ainda não encerradas, em qualquer etapa.
+      // Só o Diretor Regional TITULAR (vínculo ativo na própria regional) recebe; a ficha
+      // permanece até ser reportada à Expansão ou cancelada.
+      if (regionalId) {
+        const { data: meuCargoReg } = await supabase
+          .from('integrantes_portal')
+          .select('cargo_grau_texto')
+          .eq('profile_id', userId)
+          .eq('regional_id', regionalId)
+          .eq('ativo', true)
+          .maybeSingle();
+
+        if (ehDiretorRegionalTitular(meuCargoReg?.cargo_grau_texto)) {
+          const { data: fichasAbertas, error: fichasError } = await supabase
+            .from('expansao_candidatos')
+            .select('id, status, nome_completo, nome_colete, expansao_nome, data_recebimento, created_at, enviado_em, baixa_em, divisoes:divisao_id(nome)')
+            .eq('regional_id', regionalId)
+            .in('status', [...STATUS_EXPANSAO_EM_ABERTO]);
+
+          if (fichasError) {
+            console.error('[usePendencias] Erro ao buscar fichas de expansão da regional:', fichasError);
+          } else {
+            for (const f of (fichasAbertas || []) as any[]) {
+              const etapa = etapaFichaExpansao(f.status)?.etapa || f.status;
+              const dataEtapa = dataEtapaFichaExpansao(f);
+              const dias = diasDesde(dataEtapa);
+              const divisaoNome = f.divisoes?.nome || null;
+              todasPendencias.push({
+                registro_id: 0,
+                nome_colete: f.nome_colete || f.nome_completo || 'Candidato',
+                divisao_texto: divisaoNome || 'Sem divisão definida',
+                tipo: 'expansao_regional',
+                detalhe: `🧭 ${etapa} · ${dias === 0 ? 'hoje' : dias === 1 ? 'há 1 dia' : `há ${dias} dias`}`,
+                data_ref: dataEtapa,
+                detalhes_completos: {
+                  candidato_id: f.id,
+                  status: f.status,
+                  etapa,
+                  dias_na_etapa: dias,
+                  link: linkFichaExpansao(f.id, f.status),
+                  nome_completo: f.nome_completo,
+                  divisao_texto: divisaoNome,
+                  expansao_nome: f.expansao_nome,
+                  data_recebimento: f.data_recebimento,
+                } as ExpansaoRegionalDetalhes,
+              });
+            }
+          }
+        }
       }
 
       // 5.4 PD: servidor valida cargo atual, vínculo ativo, matriz e divisão/regional.

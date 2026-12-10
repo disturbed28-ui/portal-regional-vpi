@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, UserPlus } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useScreenAccess } from "@/hooks/useScreenAccess";
@@ -11,6 +11,10 @@ export default function Expansao() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { hasAccess, loading } = useScreenAccess("/expansao", user?.id);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const abas = ["cadastrar", "candidatos", "efetivados", "historico"];
+  const abaAtual = abas.includes(searchParams.get("aba") || "") ? (searchParams.get("aba") as string) : "cadastrar";
+  const trocarAba = (aba: string) => setSearchParams({ aba }, { replace: true });
 
   if (loading) {
     return (
@@ -39,7 +43,7 @@ export default function Expansao() {
           <h1 className="text-lg font-bold">Expansão</h1>
         </div>
 
-        <Tabs defaultValue="cadastrar" className="w-full">
+        <Tabs value={abaAtual} onValueChange={trocarAba} className="w-full">
           <TabsList className="w-full justify-start overflow-x-auto flex-nowrap">
             <TabsTrigger value="cadastrar" className="shrink-0">Cadastrar Candidato</TabsTrigger>
             <TabsTrigger value="candidatos" className="shrink-0">Candidatos</TabsTrigger>

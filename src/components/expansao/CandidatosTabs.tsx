@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { useDivisoesPorRegional } from "@/hooks/useDivisoesPorRegional";
@@ -128,6 +129,17 @@ function FichaDetalhe({ c }: { c: ExpansaoCandidato }) {
 function StatusBadge({ status }: { status: ExpansaoStatus }) {
   const m = STATUS_META[status];
   return <Badge variant="outline" className="text-[10px]">{m.label}</Badge>;
+}
+
+/* Ficha aberta a partir de um aviso de pendência: rola até ela e destaca. */
+function useFichaDestacada(pronto: boolean) {
+  const [searchParams] = useSearchParams();
+  const fichaId = searchParams.get("ficha");
+  useEffect(() => {
+    if (!pronto || !fichaId) return;
+    document.getElementById(`ficha-${fichaId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [pronto, fichaId]);
+  return (id: string) => (id === fichaId ? " ring-2 ring-primary ring-offset-2 ring-offset-background" : "");
 }
 
 function useExpansaoCtx() {
@@ -286,13 +298,14 @@ export function CandidatosList() {
     notify("Status atualizado.");
   };
 
+  const destaque = useFichaDestacada(!isLoading);
   if (isLoading) return <p className="text-sm text-muted-foreground p-4">Carregando...</p>;
   if (candidatos.length === 0) return <p className="text-sm text-muted-foreground p-4">Nenhum candidato em aberto.</p>;
 
   return (
     <div className="space-y-3">
       {candidatos.map((c) => (
-        <Card key={c.id} className={toneClass[STATUS_META[c.status].tone]}>
+        <Card key={c.id} id={`ficha-${c.id}`} className={toneClass[STATUS_META[c.status].tone] + destaque(c.id)}>
           <CardContent className="p-3">
             <Collapsible>
               <div className="flex items-center justify-between gap-2">
@@ -396,12 +409,13 @@ export function EfetivadosList() {
   const { data, isLoading } = useExpansaoCtx() as any;
   const lista: ExpansaoCandidato[] = (data || []).filter((c: ExpansaoCandidato) =>
     ["efetivado", "efetivado_reportado"].includes(c.status));
+  const destaque = useFichaDestacada(!isLoading);
   if (isLoading) return <p className="text-sm text-muted-foreground p-4">Carregando...</p>;
   if (lista.length === 0) return <p className="text-sm text-muted-foreground p-4">Nenhum efetivado.</p>;
   return (
     <div className="space-y-3">
       {lista.map((c) => (
-        <Card key={c.id} className={toneClass[STATUS_META[c.status].tone]}>
+        <Card key={c.id} id={`ficha-${c.id}`} className={toneClass[STATUS_META[c.status].tone] + destaque(c.id)}>
           <CardContent className="p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="font-semibold text-sm">{c.nome_colete || c.nome_completo}</p>
@@ -430,12 +444,13 @@ export function EfetivadosList() {
 export function HistoricoList() {
   const { data, isLoading } = useExpansaoCtx() as any;
   const lista: ExpansaoCandidato[] = data || [];
+  const destaque = useFichaDestacada(!isLoading);
   if (isLoading) return <p className="text-sm text-muted-foreground p-4">Carregando...</p>;
   if (lista.length === 0) return <p className="text-sm text-muted-foreground p-4">Nenhum registro.</p>;
   return (
     <div className="space-y-3">
       {lista.map((c) => (
-        <Card key={c.id} className={toneClass[STATUS_META[c.status].tone]}>
+        <Card key={c.id} id={`ficha-${c.id}`} className={toneClass[STATUS_META[c.status].tone] + destaque(c.id)}>
           <CardContent className="p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="font-semibold text-sm">{c.nome_colete || c.nome_completo}</p>

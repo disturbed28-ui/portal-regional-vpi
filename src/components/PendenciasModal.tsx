@@ -41,7 +41,7 @@ import {
   XCircle,
   Building2,
 } from "lucide-react";
-import type { Pendencia, MensalidadeDetalhes, AfastamentoDetalhes, DeltaDetalhes, EventoCanceladoDetalhes, TreinamentoAprovadorDetalhes, TreinamentoIntegranteDetalhes, EstagioAprovadorDetalhes, EstagioIntegranteDetalhes, AjusteRolesDetalhes, DesligamentoCompulsorioDetalhes, DadosDesatualizadosDetalhes, FlyerPendenteDetalhes, EstagioVencidoDetalhes, ExpansaoBaixaDetalhes, CadastroPendenteDetalhes, PdDetalhes } from "@/hooks/usePendencias";
+import type { Pendencia, MensalidadeDetalhes, AfastamentoDetalhes, DeltaDetalhes, EventoCanceladoDetalhes, TreinamentoAprovadorDetalhes, TreinamentoIntegranteDetalhes, EstagioAprovadorDetalhes, EstagioIntegranteDetalhes, AjusteRolesDetalhes, DesligamentoCompulsorioDetalhes, DadosDesatualizadosDetalhes, FlyerPendenteDetalhes, EstagioVencidoDetalhes, ExpansaoBaixaDetalhes, ExpansaoRegionalDetalhes, CadastroPendenteDetalhes, PdDetalhes } from "@/hooks/usePendencias";
 import { useMetaCrescimento } from "@/hooks/useMetaCrescimento";
 import { MetaCrescimentoAlerta } from "@/components/MetaCrescimentoAlerta";
 
@@ -1155,7 +1155,8 @@ const PendenciaItem = ({ pendencia, itemId, isOpen, onToggle, onDispensarDados }
   const isDadosDesatualizados = pendencia.tipo === 'dados_desatualizados';
   const isFlyerPendente = pendencia.tipo === 'flyer_pendente';
   const isEstagioVencido = pendencia.tipo === 'estagio_vencido';
-  const isExpansaoBaixa = pendencia.tipo === 'expansao_baixa';
+  const isExpansaoRegional = pendencia.tipo === 'expansao_regional';
+  const isExpansaoBaixa = pendencia.tipo === 'expansao_baixa' || isExpansaoRegional;
   const isCadastroPendente = pendencia.tipo === 'cadastro_pendente';
   const isPd = pendencia.tipo === 'pd';
   const detalhes = pendencia.detalhes_completos;
@@ -1422,7 +1423,38 @@ const PendenciaItem = ({ pendencia, itemId, isOpen, onToggle, onDispensarDados }
             })()}
 
             {/* Card de Baixa de Expansão (DD) */}
-            {isExpansaoBaixa && detalhes && <ExpansaoBaixaCard detalhes={detalhes as ExpansaoBaixaDetalhes} />}
+            {/* Ficha de Expansão em aberto (Diretor Regional) */}
+            {isExpansaoRegional && detalhes && (() => {
+              const d = detalhes as ExpansaoRegionalDetalhes;
+              return (
+                <Card className="bg-background/50 border-teal-300 dark:border-teal-700">
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-center gap-3 p-3 bg-teal-50 dark:bg-teal-950/20 rounded-lg border border-teal-200 dark:border-teal-800">
+                      <span className="text-2xl">🧭</span>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-teal-700 dark:text-teal-300 text-sm break-words">
+                          {d.etapa}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {d.dias_na_etapa === 0 ? 'Nesta etapa desde hoje' : d.dias_na_etapa === 1 ? 'Nesta etapa há 1 dia' : `Nesta etapa há ${d.dias_na_etapa} dias`}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      {d.nome_completo && <p className="break-words">Candidato: {d.nome_completo}</p>}
+                      <p>Divisão: {d.divisao_texto || 'ainda não definida'}</p>
+                      {d.expansao_nome && <p className="break-words">Expansão: {d.expansao_nome}</p>}
+                    </div>
+                    <Button size="sm" variant="outline" className="w-full" onClick={() => navigate(d.link)}>
+                      <ArrowRight className="h-4 w-4 mr-2" />
+                      Abrir ficha na Expansão
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })()}
+
+            {!isExpansaoRegional && isExpansaoBaixa && detalhes && <ExpansaoBaixaCard detalhes={detalhes as ExpansaoBaixaDetalhes} />}
 
             {/* Card de Cadastro Pendente (informativo) */}
             {isCadastroPendente && detalhes && (() => {
