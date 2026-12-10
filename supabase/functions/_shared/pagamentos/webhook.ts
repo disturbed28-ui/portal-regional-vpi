@@ -2,15 +2,17 @@
 // Mercado Pago, então não usa login de usuário: a autenticidade vem da
 // assinatura (x-signature + x-request-id, HMAC-SHA256). O conteúdo do aviso é
 // só um gatilho — o status vem sempre da consulta autenticada à API.
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { clienteServidor } from './acesso.ts';
 import { armarConciliacao, processarNotificacao } from './conciliacao.ts';
 import { segredoWebhookDoAmbiente } from './mp.ts';
 import { ORDER_ID_VALIDO, validarAssinaturaWebhook, type Ambiente } from './regras.ts';
 
 const responder = (corpo: unknown, status = 200) =>
-  new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
+  new Response(JSON.stringify(corpo), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 export async function receberWebhook(req: Request, destino: Ambiente): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return responder({ error: 'method_not_allowed' }, 405);
 
   try {

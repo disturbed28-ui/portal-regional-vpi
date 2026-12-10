@@ -109,7 +109,7 @@
 - [x] Gravação e retirada conferidas com ficha temporária; DR viu retorno na pendência e na ficha. Baixa direta do DD bloqueada e RPC recusou remetente DR; sete testes passaram, janelas conferidas em 360/1280 px. Mensagem pronta conferida sem envio real, ficha e logs de teste removidos. Falta publicar a tela no portal.
 
 # Central de Pagamentos — preparação de produção
-- [ ] Isolar credenciais, avisos, configurações e registros por ambiente, preservando o histórico.
-- [ ] Preparar controle exclusivo do DR VP1 e primeira cobrança fixa de R$ 1,00, sem liberação automática.
-- [ ] Conferir documentação oficial de tarifas, reembolsos, expiração e divergências; testar regras e permissões.
-- [ ] Disponibilizar endereço e formulário seguro de produção; aguardar credenciais e autorização para cobrança real.
+- [x] Configurações, datas e avisos isolados por ambiente; endereço de produção separado, histórico preservado.
+- [x] Controle exclusivo e primeira cobrança fixa preparados, sem autorização nem geração real; tela DR conferida em computador/celular. Bala consulta e outra regional bloqueada na tela/servidor.
+- [x] 40 testes passaram; Pix e reembolso total de teste confirmados por Webhook. Tarifas não documentadas na consulta Orders, mantidas indisponíveis; parcial/expiração/divergência sem provocação externa nesta rodada. Relatório em docs/pagamentos-preparacao-producao.md.
+- [ ] Credenciais e Webhook de produção: endereço disponível para copiar na configuração, formulário seguro solicitado; depende do Diretor Regional. Primeira cobrança real aguarda autorização expressa.
