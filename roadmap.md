@@ -112,4 +112,5 @@
 - [x] Configurações, datas e avisos isolados por ambiente; endereço de produção separado, histórico preservado.
 - [x] Controle exclusivo e primeira cobrança fixa preparados, sem autorização nem geração real; tela DR conferida em computador/celular. Bala consulta e outra regional bloqueada na tela/servidor.
 - [x] 40 testes passaram; Pix e reembolso total de teste confirmados por Webhook. Tarifas não documentadas na consulta Orders, mantidas indisponíveis; parcial/expiração/divergência sem provocação externa nesta rodada. Relatório em docs/pagamentos-preparacao-producao.md.
-- [ ] Credenciais e Webhook de produção: endereço disponível para copiar na configuração, formulário seguro solicitado; depende do Diretor Regional. Primeira cobrança real aguarda autorização expressa.
+- [x] Credenciais de produção cadastradas pelo formulário seguro; consulta autenticada à conta aceita (Brasil), sem geração real.
+- [ ] Webhook de produção: endereço separado disponível na configuração; assinatura ainda não comprovada por aviso recebido. Primeira cobrança real e validação ponta a ponta aguardam autorização expressa do Diretor Regional.

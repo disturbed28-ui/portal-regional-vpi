@@ -24,7 +24,7 @@
 A referência oficial da consulta de Orders não documenta `fee_details` nem `net_received_amount` para esta integração. Não foi comprovada uma correspondência consultável entre o ID alfanumérico PAY da Orders e o ID numérico da Payments API; não será feito acesso especulativo nem estimativa. Os valores continuam Não disponível enquanto não forem retornados por uma fonte oficial autenticada para a cobrança. A primeira cobrança real poderá fornecer evidência para definir uma consulta complementar segura.
 
 ## Limitações e próximas validações
-- Credenciais e Webhook de produção dependem da configuração do Diretor Regional; assinatura de produção ainda não validada.
+- Credenciais de produção cadastradas pelo formulário seguro. Consulta autenticada à conta aceita pelo Mercado Pago (Brasil); produção permanece bloqueada. Assinatura do Webhook de produção ainda não validada por aviso recebido.
 - Primeira cobrança real depende de autorização expressa; não foi gerada.
 - Reembolso total testado na API oficial de teste. Reembolso parcial, expiração provocada e divergência financeira estão cobertos por testes da regra, não foram provocados no Mercado Pago nesta rodada. A cobrança antiga expirada foi preservada; não se alterou prazo nem valor artificialmente.
 - Desabilitar novas cobranças não bloqueia leitura, Webhook ou conciliação. A prova com pagamento real já existente continua pendente da primeira cobrança autorizada.
