@@ -44,8 +44,9 @@ export function RetornoDivisaoCard({ detalhes }: { detalhes: ExpansaoBaixaDetalh
   const [retorno, setRetorno] = useState<RetornoDivisao | null>(null);
   const [observacao, setObservacao] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [whatsAppAberto, setWhatsAppAberto] = useState(false);
 
-  const fechar = () => { setAberto(false); setRetorno(null); setObservacao(""); };
+  const fechar = () => { setAberto(false); setRetorno(null); setObservacao(""); setWhatsAppAberto(false); };
 
   const mensagem = retorno
     ? mensagemRetornoDivisao({
@@ -64,20 +65,13 @@ export function RetornoDivisaoCard({ detalhes }: { detalhes: ExpansaoBaixaDetalh
     if (!retorno || !user) return;
     setSalvando(true);
     try {
-      const { data, error } = await (supabase as any)
-        .from("expansao_candidatos")
-        .update({
-          retorno_dd_status: retorno,
-          retorno_dd_observacao: observacao.trim() || null,
-          retorno_dd_em: new Date().toISOString(),
-          retorno_dd_por: user.id,
-          retorno_dd_por_nome: profile?.nome_colete ?? null,
-        })
-        .eq("id", detalhes.candidato_id)
-        .eq("status", "enviado")
-        .select("id");
+      const { data, error } = await (supabase.rpc as any)("expansao_registrar_retorno", {
+        _candidato_id: detalhes.candidato_id,
+        _resultado: retorno,
+        _observacao: observacao.trim() || null,
+      });
       if (error) throw error;
-      if (!data || data.length === 0) throw new Error("A ficha já foi movimentada pelo Diretor Regional.");
+      if (!data) throw new Error("A ficha já foi movimentada pelo Diretor Regional.");
 
       limparCachePendencias();
       notify("Retorno registrado para o Diretor Regional.");
@@ -93,10 +87,10 @@ export function RetornoDivisaoCard({ detalhes }: { detalhes: ExpansaoBaixaDetalh
 
   return (
     <>
-      <Card className="bg-background/50 border-teal-300 dark:border-teal-700">
+      <Card className="bg-background/50 border-border">
         <CardContent className="p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <Compass className="h-5 w-5 text-teal-600 shrink-0" />
+            <Compass className="h-5 w-5 text-primary shrink-0" />
             <div className="min-w-0">
               <p className="text-sm font-semibold break-words">{detalhes.nome_completo || detalhes.nome_colete || "Candidato"}</p>
               {detalhes.nome_colete && <p className="text-xs text-muted-foreground">Colete: {detalhes.nome_colete}</p>}
@@ -117,14 +111,9 @@ export function RetornoDivisaoCard({ detalhes }: { detalhes: ExpansaoBaixaDetalh
             )}
           </div>
 
-          {detalhes.retorno_dd_status === "em_contato" && detalhes.retorno_dd_em && (
-            <p className="text-xs rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/20 p-2">
-              Você informou "ainda em contato" em {format(new Date(detalhes.retorno_dd_em), "dd/MM/yyyy", { locale: ptBR })}. Envie o resultado final quando tiver.
-            </p>
-          )}
 
           <div className="pt-2 border-t">
-            <Button size="sm" className="w-full bg-teal-600 hover:bg-teal-700 text-white" onClick={() => setAberto(true)}>
+            <Button size="sm" className="w-full" onClick={() => setAberto(true)}>
               <Send className="h-4 w-4 mr-2" />
               Dar retorno ao Diretor Regional
             </Button>
@@ -149,23 +138,24 @@ export function RetornoDivisaoCard({ detalhes }: { detalhes: ExpansaoBaixaDetalh
                   const Icone = ICONES[r];
                   const ativo = retorno === r;
                   return (
-                    <button
+                    <Button
                       key={r}
                       type="button"
+                      variant="outline"
                       role="radio"
                       aria-checked={ativo}
-                      onClick={() => setRetorno(r)}
+                      onClick={() => { setRetorno(r); setWhatsAppAberto(false); }}
                       className={cn(
-                        "flex items-center gap-3 rounded-md border p-3 text-left text-sm transition-colors",
-                        ativo ? "border-teal-600 bg-teal-50 dark:bg-teal-950/30" : "hover:bg-muted/50",
+                        "h-auto whitespace-normal justify-start items-center gap-3 rounded-md border p-3 text-left text-sm transition-colors",
+                        ativo ? "border-primary bg-accent" : "hover:bg-muted/50",
                       )}
                     >
-                      <Icone className={cn("h-4 w-4 shrink-0", ativo ? "text-teal-600" : "text-muted-foreground")} />
+                      <Icone className={cn("h-4 w-4 shrink-0", ativo ? "text-primary" : "text-muted-foreground")} />
                       <span>
                         <span className="font-medium block">{RETORNOS_DIVISAO[r].label}</span>
                         <span className="text-xs text-muted-foreground">{RETORNOS_DIVISAO[r].descricao}</span>
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -177,7 +167,7 @@ export function RetornoDivisaoCard({ detalhes }: { detalhes: ExpansaoBaixaDetalh
                 id="retorno-obs"
                 value={observacao}
                 maxLength={OBSERVACAO_RETORNO_MAX}
-                onChange={(e) => setObservacao(e.target.value)}
+                onChange={(e) => { setObservacao(e.target.value); setWhatsAppAberto(false); }}
                 placeholder="Algum detalhe que o Diretor Regional precise saber"
                 rows={3}
               />
@@ -189,6 +179,7 @@ export function RetornoDivisaoCard({ detalhes }: { detalhes: ExpansaoBaixaDetalh
             ) : buscandoDR ? (
               <Button className="w-full" disabled>Carregando contato...</Button>
             ) : diretorRegional?.telefone ? (
+              <div className="space-y-2">
               <BotaoEnviarWhatsApp
                 telefone={diretorRegional.telefone}
                 destinatarioNome={diretorRegional.nome || "Diretor Regional"}
@@ -200,10 +191,14 @@ export function RetornoDivisaoCard({ detalhes }: { detalhes: ExpansaoBaixaDetalh
                 moduloOrigem="expansao"
                 regionalId={detalhes.regional_id}
                 divisaoId={detalhes.divisao_id}
-                onClickExtra={registrar}
-                label="Enviar retorno por WhatsApp"
+                onClickExtra={() => setWhatsAppAberto(true)}
+                label="Abrir WhatsApp com o retorno"
                 fullWidth
               />
+              {whatsAppAberto && <Button className="w-full" disabled={salvando} onClick={registrar}>
+                {salvando ? "Registrando..." : "Já enviei — registrar retorno"}
+              </Button>}
+              </div>
             ) : (
               <div className="space-y-2">
                 <p className="text-xs text-muted-foreground">

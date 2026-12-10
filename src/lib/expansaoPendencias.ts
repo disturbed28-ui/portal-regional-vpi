@@ -55,11 +55,11 @@ export const RETORNOS_DIVISAO: Record<RetornoDivisao, { label: string; resultado
 export const OBSERVACAO_RETORNO_MAX = 500;
 
 /**
- * A ficha fica na caixa do Diretor de Divisão enquanto estiver com ele sem um retorno
- * conclusivo. "Ainda em contato" não conclui: ele precisará voltar com o resultado.
+ * A ficha sai da caixa da divisão após qualquer retorno registrado;
+ * a baixa e o acompanhamento seguintes ficam com o Diretor Regional.
  */
 export const fichaAguardaRetornoDivisao = (f: { status: string; retorno_dd_status?: string | null }): boolean =>
-  f.status === "enviado" && f.retorno_dd_status !== "efetivado" && f.retorno_dd_status !== "desistente";
+  f.status === "enviado" && !f.retorno_dd_status;
 
 /** Etapa mostrada ao Diretor Regional, considerando o retorno já recebido da divisão. */
 export const etapaComRetorno = (status: string, retorno?: string | null): string => {

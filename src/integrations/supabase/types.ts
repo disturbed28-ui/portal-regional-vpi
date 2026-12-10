@@ -4868,6 +4868,14 @@ export type Database = {
         Args: { _integrante_id: string; _periodo_id: string }
         Returns: boolean
       }
+      expansao_registrar_retorno: {
+        Args: {
+          _candidato_id: string
+          _observacao?: string
+          _resultado: string
+        }
+        Returns: string
+      }
       get_admins_contato: {
         Args: Record<PropertyKey, never>
         Returns: {

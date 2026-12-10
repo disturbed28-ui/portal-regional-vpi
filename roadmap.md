@@ -103,3 +103,7 @@
 - [x] Integrar leitura de estrutura e gravação anônima na planilha existente pelo servidor.
 - [x] Testar validações, seleção dinâmica e envio com leitura de confirmação.
 - [x] Recriar os títulos das colunas se a planilha for limpa; criar planilha nova se ela for apagada.
+
+# Expansão — retorno da divisão
+- [x] Trocar baixa do DD por resultado e observação opcional enviados ao DR por WhatsApp, sem mudar o status.
+- [x] Gravação e retirada conferidas com ficha temporária; DR viu retorno na pendência e na ficha. Baixa direta do DD bloqueada e RPC recusou remetente DR; sete testes passaram, janelas conferidas em 360/1280 px. Mensagem pronta conferida sem envio real, ficha e logs de teste removidos. Falta publicar a tela no portal.

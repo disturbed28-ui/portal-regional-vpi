@@ -14,10 +14,11 @@ export const useDiretorRegionalContato = (regionalId: string | null | undefined)
     queryKey: ["diretor-regional-contato", regionalId],
     enabled: !!regionalId,
     queryFn: async (): Promise<DiretorRegionalContato | null> => {
+      if (!regionalId) return null;
       const { data, error } = await supabase
         .from("integrantes_portal")
         .select("nome_colete, cargo_grau_texto, profile_id")
-        .eq("regional_id", regionalId!)
+        .eq("regional_id", regionalId)
         .eq("ativo", true)
         .ilike("cargo_grau_texto", "%diretor%regional%");
       if (error) throw error;

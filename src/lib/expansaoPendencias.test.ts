@@ -33,9 +33,9 @@ import { describe as describeRetorno, expect as expectRetorno, it as itRetorno }
 import { etapaComRetorno, fichaAguardaRetornoDivisao, mensagemRetornoDivisao } from "./expansaoPendencias";
 
 describeRetorno("retorno do Diretor de Divisão ao Diretor Regional", () => {
-  itRetorno("a ficha sai da caixa da divisão depois do retorno final, mas não com 'ainda em contato'", () => {
+  itRetorno("a ficha sai da caixa da divisão depois de qualquer retorno registrado", () => {
     expectRetorno(fichaAguardaRetornoDivisao({ status: "enviado", retorno_dd_status: null })).toBe(true);
-    expectRetorno(fichaAguardaRetornoDivisao({ status: "enviado", retorno_dd_status: "em_contato" })).toBe(true);
+    expectRetorno(fichaAguardaRetornoDivisao({ status: "enviado", retorno_dd_status: "em_contato" })).toBe(false);
     expectRetorno(fichaAguardaRetornoDivisao({ status: "enviado", retorno_dd_status: "efetivado" })).toBe(false);
     expectRetorno(fichaAguardaRetornoDivisao({ status: "enviado", retorno_dd_status: "desistente" })).toBe(false);
     expectRetorno(fichaAguardaRetornoDivisao({ status: "efetivado", retorno_dd_status: null })).toBe(false);

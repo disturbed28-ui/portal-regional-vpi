@@ -204,6 +204,13 @@
       "when": 1796920651525,
       "tag": "0028_expansao_retorno_divisao",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796925170671,
+      "tag": "0029_expansao_retorno_validado",
+      "breakpoints": true
     }
   ]
 }
