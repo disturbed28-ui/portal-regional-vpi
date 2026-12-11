@@ -25,4 +25,4 @@
 - Attendance removal dispatches external visitors by presence ID to deletion and registered members by member ID to absence; external visitors have no member identity.
 - First-access registration and profile edits submit contact fields atomically through the authenticated own-profile endpoint; shared validation and explicit post-save profile refresh prevent partial registration and duplicate completion prompts while preserving server-read approval status.
 - Global form catalog visibility is enforced by authenticated RLS across regionals; publishing a global catalog entry never grants access to its underlying responses or bypasses screen permissions.
-- Store (Loja Virtual): details in `supabase/functions/_shared/loja/AGENTS.md`; browser never touches `store_*` tables.
+- Loja Virtual rules: `supabase/functions/_shared/loja/AGENTS.md`.
