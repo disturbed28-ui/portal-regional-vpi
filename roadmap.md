@@ -119,6 +119,6 @@
 - [x] Loja em Formulários (Campanhas disponíveis / Meus pedidos), Gestão ADM > Loja Virtual (Pagamentos, Vendas, Distribuição), avisos na caixa de pendências, exportações.
 - [x] Fluxo conferido em campanha de teste: pedido, Pix, confirmação por Webhook, novo Pix após vencimento, cancelamento, Reserva Regional, consolidação do lote, entrega parcial; permissões conferidas com ADM Regional, Diretor de Divisão, integrante comum e diretor de outra regional.
 - [x] Vendas reais autorizadas em 11/12/2026; campanha do boné aberta pelo Diretor Regional. Pedido real ensaiado no banco e desfeito (R$ 116,00 por 2 un.; recusas de outra regional, valor divergente, outro módulo e interruptor desligado).
-- [ ] Primeiro Pix real de um pedido ainda não gerado nem pago; registro de entrega por outros cargos aguarda autorização. Falta publicar a tela.
+- [ ] Registro de entrega por outros cargos aguarda autorização. Falta publicar a tela.
 - [ ] Não conferido ao vivo: Diretor de Divisão vendo pedidos da própria divisão (só por teste de regra), reembolso e pagamento após cancelamento.
-- [ ] Remover as campanhas de teste da listagem (Loja e Vendas) e trocar o título "Produção — dinheiro real" do cartão de pagamento por texto simples.
+- [x] Campanhas de teste arquivadas e fora das listagens (conferido na tela); título do cartão de pagamento real virou "Pagamento via Pix" (não conferido na tela). Primeiro pedido real BON-000001 (R$ 116,00) confirmado pelo Webhook de produção.
