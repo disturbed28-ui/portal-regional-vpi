@@ -76,8 +76,8 @@ export const CobrancaPixCard = ({ cobrancaInicial, onMudanca }: Props) => {
   return (
     <Card className="border-border/50">
       <CardContent className="p-4 space-y-4">
-        <p className={cobranca.ambiente === "producao" ? "text-sm font-bold text-destructive" : "text-sm font-medium text-muted-foreground"}>
-          {cobranca.ambiente === "producao" ? "PRODUÇÃO — DINHEIRO REAL" : "TESTE — NENHUM PAGAMENTO REAL"}
+        <p className="text-sm font-medium text-muted-foreground">
+          {cobranca.ambiente === "producao" ? "Pagamento via Pix" : "TESTE — NENHUM PAGAMENTO REAL"}
         </p>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">

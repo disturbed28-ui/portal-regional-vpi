@@ -4625,6 +4625,7 @@ export type Database = {
         Row: {
           abertura_em: string | null
           ambiente: string
+          arquivada_em: string | null
           codigo: string
           created_at: string
           criado_por: string
@@ -4647,6 +4648,7 @@ export type Database = {
         Insert: {
           abertura_em?: string | null
           ambiente?: string
+          arquivada_em?: string | null
           codigo?: string
           created_at?: string
           criado_por: string
@@ -4668,6 +4670,7 @@ export type Database = {
         Update: {
           abertura_em?: string | null
           ambiente?: string
+          arquivada_em?: string | null
           codigo?: string
           created_at?: string
           criado_por?: string

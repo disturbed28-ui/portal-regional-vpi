@@ -267,6 +267,13 @@
       "when": 1797004231601,
       "tag": "0037_loja_ensaio_pedido_real",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797004470183,
+      "tag": "0038_loja_arquivar_campanhas_teste",
+      "breakpoints": true
     }
   ]
 }

@@ -232,7 +232,7 @@ Deno.serve(async (req) => {
     if (corpo.acao === 'inicio') {
       if (!escopo.comprar) return json({ error: 'Somente integrantes ativos da Regional acessam a Loja Virtual.', codigo: 'sem_vinculo' }, 403);
       let q = admin.from('store_campaigns').select(CAMPOS_CAMPANHA).eq('regional_id', escopo.regionalConta)
-        .in('status', ['aberta', 'encerrada']).order('created_at', { ascending: false }).limit(50);
+        .in('status', ['aberta', 'encerrada']).is('arquivada_em', null).order('created_at', { ascending: false }).limit(50);
       // Campanhas de teste só aparecem para o Diretor Regional.
       if (!gestor) q = q.eq('ambiente', 'producao');
       const { data, error } = await q;
@@ -244,15 +244,18 @@ Deno.serve(async (req) => {
     }
 
     if (corpo.acao === 'meus_pedidos') {
-      const { data: pedidos, error } = await admin.from('store_orders')
+      const { data: todos, error } = await admin.from('store_orders')
         .select('id, codigo, campaign_id, quantidade, preco_unitario_centavos, valor_total_centavos, payment_request_id, created_at, pago_em, cancelado_em, cancelado_motivo, cancelamento_ciente_em, divisao_texto')
         .eq('user_id', user.id).order('created_at', { ascending: false }).limit(200);
       if (error) throw error;
-      const idsCampanha = [...new Set((pedidos ?? []).map((p) => p.campaign_id))];
-      const { data: campanhas, error: erroC } = idsCampanha.length
-        ? await admin.from('store_campaigns').select(CAMPOS_CAMPANHA).in('id', idsCampanha)
+      const idsTodas = [...new Set((todos ?? []).map((p) => p.campaign_id))];
+      // Campanhas arquivadas (testes encerrados) saem das listagens.
+      const { data: campanhas, error: erroC } = idsTodas.length
+        ? await admin.from('store_campaigns').select(CAMPOS_CAMPANHA).in('id', idsTodas).is('arquivada_em', null)
         : { data: [], error: null };
       if (erroC) throw erroC;
+      const idsCampanha = (campanhas ?? []).map((c: any) => c.id as string);
+      const pedidos = (todos ?? []).filter((p) => idsCampanha.includes(p.campaign_id));
       const montadas = await montarCampanhas(admin, campanhas ?? []);
       const sit = new Map<string, any>();
       for (const id of idsCampanha) for (const [k, v] of await situacoes(admin, id)) sit.set(k, v);
@@ -290,7 +293,7 @@ Deno.serve(async (req) => {
 
     if (corpo.acao === 'admin_painel') {
       const [{ data: campanhas, error }, { data: produtos, error: erroP }, { data: config }] = await Promise.all([
-        admin.from('store_campaigns').select(CAMPOS_CAMPANHA).eq('regional_id', escopo.regionalConta).order('created_at', { ascending: false }).limit(200),
+        admin.from('store_campaigns').select(CAMPOS_CAMPANHA).eq('regional_id', escopo.regionalConta).is('arquivada_em', null).order('created_at', { ascending: false }).limit(200),
         completo ? admin.from('store_products').select(CAMPOS_PRODUTO).eq('regional_id', escopo.regionalConta).order('nome') : Promise.resolve({ data: [], error: null }),
         admin.from('store_config').select('vendas_reais_liberadas').eq('id', true).maybeSingle(),
       ]);

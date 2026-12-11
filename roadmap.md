@@ -121,3 +121,4 @@
 - [x] Vendas reais autorizadas em 11/12/2026; campanha do boné aberta pelo Diretor Regional. Pedido real ensaiado no banco e desfeito (R$ 116,00 por 2 un.; recusas de outra regional, valor divergente, outro módulo e interruptor desligado).
 - [ ] Primeiro Pix real de um pedido ainda não gerado nem pago; registro de entrega por outros cargos aguarda autorização. Falta publicar a tela.
 - [ ] Não conferido ao vivo: Diretor de Divisão vendo pedidos da própria divisão (só por teste de regra), reembolso e pagamento após cancelamento.
+- [ ] Remover as campanhas de teste da listagem (Loja e Vendas) e trocar o título "Produção — dinheiro real" do cartão de pagamento por texto simples.
