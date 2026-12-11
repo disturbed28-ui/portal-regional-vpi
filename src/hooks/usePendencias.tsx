@@ -1,3 +1,4 @@
+import type { LojaAlertaDetalhes } from "@/components/loja/LojaAlertaCard";
 import { useState, useEffect } from 'react';
 import { STATUS_EXPANSAO_EM_ABERTO, dataEtapaFichaExpansao, diasDesde, ehDiretorRegionalTitular, etapaComRetorno, fichaAguardaRetornoDivisao, linkFichaExpansao } from "@/lib/expansaoPendencias";
 import { supabase } from '@/integrations/supabase/client';
@@ -207,14 +208,14 @@ interface PdDetalhes {
 interface Pendencia {
   nome_colete: string;
   divisao_texto: string;
-  tipo: 'mensalidade' | 'afastamento' | 'delta' | 'evento_cancelado' | 'treinamento_aprovador' | 'treinamento_integrante' | 'estagio_aprovador' | 'estagio_integrante' | 'ajuste_roles' | 'desligamento_compulsorio' | 'dados_desatualizados' | 'flyer_pendente' | 'estagio_vencido' | 'expansao_baixa' | 'expansao_regional' | 'cadastro_pendente' | 'pd';
+  tipo: 'mensalidade' | 'afastamento' | 'delta' | 'evento_cancelado' | 'treinamento_aprovador' | 'treinamento_integrante' | 'estagio_aprovador' | 'estagio_integrante' | 'ajuste_roles' | 'desligamento_compulsorio' | 'dados_desatualizados' | 'flyer_pendente' | 'estagio_vencido' | 'expansao_baixa' | 'expansao_regional' | 'cadastro_pendente' | 'pd' | 'loja_pagamento' | 'loja_cancelado';
   detalhe: string;
   data_ref: string;
   registro_id: number;
-  detalhes_completos: MensalidadeDetalhes | AfastamentoDetalhes | DeltaDetalhes | EventoCanceladoDetalhes | TreinamentoAprovadorDetalhes | TreinamentoIntegranteDetalhes | EstagioAprovadorDetalhes | EstagioIntegranteDetalhes | AjusteRolesDetalhes | DesligamentoCompulsorioDetalhes | DadosDesatualizadosDetalhes | FlyerPendenteDetalhes | EstagioVencidoDetalhes | ExpansaoBaixaDetalhes | ExpansaoRegionalDetalhes | CadastroPendenteDetalhes | PdDetalhes;
+  detalhes_completos: MensalidadeDetalhes | AfastamentoDetalhes | DeltaDetalhes | EventoCanceladoDetalhes | TreinamentoAprovadorDetalhes | TreinamentoIntegranteDetalhes | EstagioAprovadorDetalhes | EstagioIntegranteDetalhes | AjusteRolesDetalhes | DesligamentoCompulsorioDetalhes | DadosDesatualizadosDetalhes | FlyerPendenteDetalhes | EstagioVencidoDetalhes | ExpansaoBaixaDetalhes | ExpansaoRegionalDetalhes | CadastroPendenteDetalhes | PdDetalhes | LojaAlertaDetalhes;
 }
 
-export type { Pendencia, MensalidadeDetalhes, AfastamentoDetalhes, DeltaDetalhes, EventoCanceladoDetalhes, TreinamentoAprovadorDetalhes, TreinamentoIntegranteDetalhes, EstagioAprovadorDetalhes, EstagioIntegranteDetalhes, AjusteRolesDetalhes, DesligamentoCompulsorioDetalhes, DadosDesatualizadosDetalhes, FlyerPendenteDetalhes, EstagioVencidoDetalhes, ExpansaoBaixaDetalhes, ExpansaoRegionalDetalhes, CadastroPendenteDetalhes, PdDetalhes };
+export type { Pendencia, MensalidadeDetalhes, AfastamentoDetalhes, DeltaDetalhes, EventoCanceladoDetalhes, TreinamentoAprovadorDetalhes, TreinamentoIntegranteDetalhes, EstagioAprovadorDetalhes, EstagioIntegranteDetalhes, AjusteRolesDetalhes, DesligamentoCompulsorioDetalhes, DadosDesatualizadosDetalhes, FlyerPendenteDetalhes, EstagioVencidoDetalhes, ExpansaoBaixaDetalhes, ExpansaoRegionalDetalhes, CadastroPendenteDetalhes, PdDetalhes, LojaAlertaDetalhes };
 
 export const usePendencias = (
   userId: string | undefined,
@@ -1163,6 +1164,35 @@ export const usePendencias = (
         }
         console.log('[usePendencias] Candidatos de expansão encontrados:',
           todasPendencias.filter(p => p.tipo === 'expansao_baixa').length);
+      }
+
+      // 5.34 Loja Virtual: avisos individuais dos próprios pedidos (pagamento pendente
+      // ou pedido cancelado ainda não reconhecido). O servidor devolve só os de quem chama;
+      // o aviso some sozinho quando o pagamento é confirmado.
+      {
+        const { data: avisosLoja, error: lojaError } = await supabase.rpc('store_meus_alertas');
+        if (lojaError) {
+          console.error('[usePendencias] Erro ao buscar avisos da Loja Virtual:', lojaError);
+        } else {
+          for (const a of ((avisosLoja as any[]) || [])) {
+            const cancelado = a.tipo === 'cancelado';
+            todasPendencias.push({
+              registro_id: 0,
+              nome_colete: a.produto,
+              divisao_texto: `Pedido ${a.codigo}`,
+              tipo: cancelado ? 'loja_cancelado' : 'loja_pagamento',
+              detalhe: cancelado
+                ? `🛍️ Pedido ${a.codigo} cancelado`
+                : `🛍️ Pagamento pendente · ${(a.valor_total_centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`,
+              data_ref: String(a.cancelado_em || a.created_at).split('T')[0],
+              detalhes_completos: {
+                order_id: a.order_id, codigo: a.codigo, produto: a.produto, campanha: a.campanha,
+                quantidade: a.quantidade, valor_total_centavos: a.valor_total_centavos,
+                limite_pagamento_em: a.limite_pagamento_em, tipo: a.tipo, cancelado_motivo: a.cancelado_motivo,
+              } as LojaAlertaDetalhes,
+            });
+          }
+        }
       }
 
       // 5.35 Expansão: fichas da regional ainda não encerradas, em qualquer etapa.

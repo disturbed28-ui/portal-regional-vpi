@@ -3,7 +3,8 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { autenticar, carregarCobrancaAutorizada, json, visaoDaCobranca } from '../_shared/pagamentos/acesso.ts';
-import { aplicarOrder, armarConciliacao, marcarComunicacao, type CobrancaLocal, type TentativaLocal } from '../_shared/pagamentos/conciliacao.ts';
+import { aplicarOrder, armarConciliacao, conciliarTentativa, marcarComunicacao, type CobrancaLocal, type TentativaLocal } from '../_shared/pagamentos/conciliacao.ts';
+import { mensagemLoja } from '../_shared/loja/regras.ts';
 import { codigoDaFalha, falhaTemporaria, mpFetch, tokenDoAmbiente, segredoWebhookDoAmbiente } from '../_shared/pagamentos/mp.ts';
 import {
   centavosParaValorMp, mensagemAmigavel, podeCriarPrimeiraReal, PRODUCAO_LIBERADA, resumirErroMp, VALIDADE_PIX_MINUTOS, type OrderMp,
@@ -50,6 +51,13 @@ Deno.serve(async (req) => {
       return json({ error: NAO_GERA_NOVA[cobranca.status], codigo: 'status_final', status: cobranca.status }, 409);
     }
 
+    // O módulo de origem pode vetar uma nova cobrança (pedido cancelado, prazo encerrado).
+    const { data: veto, error: erroVeto } = await admin.rpc('payment_pode_gerar', { _request_id: cobranca.id });
+    if (erroVeto) throw erroVeto;
+    if (typeof veto === 'string' && veto) {
+      return json({ error: mensagemLoja(veto, 'Esta cobrança não está mais disponível para pagamento.'), codigo: veto }, 409);
+    }
+
     // Pagador = dono da cobrança (e-mail da conta, nunca informado pela tela).
     let emailPagador = user.id === cobranca.user_id ? user.email : null;
     if (!emailPagador) {
@@ -76,6 +84,16 @@ Deno.serve(async (req) => {
         // Clique repetido: devolve o mesmo Pix, sem criar outra cobrança.
         return json(visaoDaCobranca(cobranca, tentativa, { reutilizada: true }));
       }
+      // Antes de trocar o Pix, confirma no Mercado Pago que o anterior não foi pago.
+      // Sem essa confirmação, nenhuma nova cobrança é gerada.
+      const anterior = await conciliarTentativa(admin, tentativa as TentativaLocal, cobranca as CobrancaLocal, 'consulta');
+      if (!anterior.ok) {
+        return json({ error: 'Não foi possível confirmar a situação do Pix anterior. Tente novamente em instantes; nenhuma nova cobrança foi gerada.', codigo: 'anterior_nao_confirmado' }, 503);
+      }
+      if (anterior.status && NAO_GERA_NOVA[anterior.status]) {
+        return json({ error: NAO_GERA_NOVA[anterior.status], codigo: 'status_final', status: anterior.status }, 409);
+      }
+      if (anterior.status) cobranca.status = anterior.status;
       await admin.from('payment_attempts').update({ ativa: false }).eq('id', tentativa.id);
       tentativa = null;
     }

@@ -17,7 +17,7 @@ const ABAS = [
 
 const SO_DIRETOR_REGIONAL = ["configuracao", "teste"];
 
-/** Gestão ADM > Pagamentos. Configuração e Teste só para o Diretor Regional (readOnly = false), confirmado no servidor. */
+/** Gestão ADM > Loja Virtual > Pagamentos. Configuração e Teste só para o Diretor Regional (readOnly = false), confirmado no servidor. */
 export const PagamentosGestaoTab = ({ readOnly = false }: { readOnly?: boolean }) => {
   const [params, setParams] = useSearchParams();
   const abas = readOnly ? ABAS.filter((a) => !SO_DIRETOR_REGIONAL.includes(a.value)) : ABAS;
@@ -26,7 +26,8 @@ export const PagamentosGestaoTab = ({ readOnly = false }: { readOnly?: boolean }
 
   const trocar = (valor: string) => {
     const novo = new URLSearchParams(params);
-    novo.set("mainTab", "pagamentos");
+    novo.set("mainTab", "loja");
+    novo.set("lojaTab", "pagamentos");
     novo.set("pgTab", valor);
     setParams(novo, { replace: true });
   };

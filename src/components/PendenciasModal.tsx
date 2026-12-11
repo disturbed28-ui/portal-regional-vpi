@@ -44,6 +44,7 @@ import {
 import type { Pendencia, MensalidadeDetalhes, AfastamentoDetalhes, DeltaDetalhes, EventoCanceladoDetalhes, TreinamentoAprovadorDetalhes, TreinamentoIntegranteDetalhes, EstagioAprovadorDetalhes, EstagioIntegranteDetalhes, AjusteRolesDetalhes, DesligamentoCompulsorioDetalhes, DadosDesatualizadosDetalhes, FlyerPendenteDetalhes, EstagioVencidoDetalhes, ExpansaoBaixaDetalhes, ExpansaoRegionalDetalhes, CadastroPendenteDetalhes, PdDetalhes } from "@/hooks/usePendencias";
 import { useMetaCrescimento } from "@/hooks/useMetaCrescimento";
 import { RetornoDivisaoCard } from "@/components/expansao/RetornoDivisaoCard";
+import { LojaAlertaCard, type LojaAlertaDetalhes } from "@/components/loja/LojaAlertaCard";
 import { RETORNOS_DIVISAO, type RetornoDivisao } from "@/lib/expansaoPendencias";
 import { MetaCrescimentoAlerta } from "@/components/MetaCrescimentoAlerta";
 
@@ -948,6 +949,7 @@ const PendenciaItem = ({ pendencia, itemId, isOpen, onToggle, onDispensarDados }
   const isExpansaoBaixa = pendencia.tipo === 'expansao_baixa' || isExpansaoRegional;
   const isCadastroPendente = pendencia.tipo === 'cadastro_pendente';
   const isPd = pendencia.tipo === 'pd';
+  const isLoja = pendencia.tipo === 'loja_pagamento' || pendencia.tipo === 'loja_cancelado';
   const detalhes = pendencia.detalhes_completos;
   
   // LOG DE DEBUG TEMPORÁRIO
@@ -983,6 +985,7 @@ const PendenciaItem = ({ pendencia, itemId, isOpen, onToggle, onDispensarDados }
     if (isExpansaoBaixa) return 'border-teal-500';
     if (isCadastroPendente) return 'border-sky-500';
     if (isPd) return 'border-rose-500';
+    if (isLoja) return 'border-amber-500';
     if (isDelta) {
       const deltaDetalhes = detalhes as DeltaDetalhes | null;
       if (!deltaDetalhes) return 'border-gray-500';
@@ -1005,6 +1008,7 @@ const PendenciaItem = ({ pendencia, itemId, isOpen, onToggle, onDispensarDados }
     if (isExpansaoBaixa) return '🧭';
     if (isCadastroPendente) return '👤';
     if (isPd) return '⚖️';
+    if (isLoja) return '🛍️';
     if (isEventoCancelado) {
       const eventDetalhes = detalhes as EventoCanceladoDetalhes;
       return eventDetalhes?.status === 'cancelled' ? '📅' : '❌';
@@ -1044,6 +1048,7 @@ const PendenciaItem = ({ pendencia, itemId, isOpen, onToggle, onDispensarDados }
     if (isExpansaoBaixa) return 'Expansão';
     if (isCadastroPendente) return 'Cadastro Pendente';
     if (isPd) return 'Processo Disciplinar';
+    if (isLoja) return pendencia.tipo === 'loja_cancelado' ? 'Pedido cancelado — Loja Virtual' : 'Pagamento pendente — Loja Virtual';
     return 'Pendência';
   };
   
@@ -1322,6 +1327,8 @@ const PendenciaItem = ({ pendencia, itemId, isOpen, onToggle, onDispensarDados }
             })()}
 
 
+
+            {isLoja && detalhes && <LojaAlertaCard detalhes={detalhes as LojaAlertaDetalhes} />}
 
             {/* Card de PD – Processo Disciplinar */}
             {isPd && detalhes && (() => {

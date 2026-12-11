@@ -19,6 +19,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { QrCode, X, Smartphone } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAdminCalendarSync } from "@/hooks/useAdminCalendarSync";
+import { consumirRetornoLogin } from "@/lib/lojaVirtual";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -98,6 +99,13 @@ const Index = () => {
 
   const isLoggedIn = !!user;
   const isLoadingProfile = isLoggedIn && profileLoading;
+
+  // Link de campanha da Loja Virtual aberto sem sessão: depois do login, volta para ele.
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const retorno = consumirRetornoLogin();
+    if (retorno) navigate(retorno, { replace: true });
+  }, [isLoggedIn, navigate]);
 
   // Redirecionar para perfil se usuário não tiver nome_colete
   useEffect(() => {

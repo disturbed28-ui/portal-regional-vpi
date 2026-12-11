@@ -79,6 +79,9 @@ const Formularios = () => {
     );
   }
 
+  // A Loja Virtual não é um formulário de resposta periódica.
+  const ehLoja = (form: any) => form.link_interno === "/formularios/loja-virtual";
+
   const getTipoBadge = (tipo: string) => {
     switch (tipo) {
       case "link_interno":
@@ -141,15 +144,17 @@ const Formularios = () => {
                       {form.descricao && (
                         <p className="text-sm text-muted-foreground mb-4">{form.descricao}</p>
                       )}
-                      <div className="flex gap-4 text-xs text-muted-foreground">
-                        <span>Periodicidade: {form.periodicidade}</span>
-                        <span>
-                          {form.limite_respostas === "unica" ? "1 resposta por período" : "Respostas ilimitadas"}
-                        </span>
-                      </div>
+                      {!ehLoja(form) && (
+                        <div className="flex gap-4 text-xs text-muted-foreground">
+                          <span>Periodicidade: {form.periodicidade}</span>
+                          <span>
+                            {form.limite_respostas === "unica" ? "1 resposta por período" : "Respostas ilimitadas"}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <Button onClick={() => handleResponder(form)}>
-                      Responder
+                      {ehLoja(form) ? "Acessar" : "Responder"}
                       {form.tipo === "url_externa" && <ExternalLink className="h-4 w-4 ml-2" />}
                     </Button>
                   </div>

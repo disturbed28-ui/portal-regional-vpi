@@ -239,6 +239,13 @@
       "when": 1796947807792,
       "tag": "0033_pagamentos_corrigir_nome_ambiguo",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796997057459,
+      "tag": "0034_loja_virtual_campanhas",
+      "breakpoints": true
     }
   ]
 }

@@ -46,6 +46,7 @@ import ControleInsights from "./pages/ControleInsights";
 import ProtocoloViagem from "./pages/ProtocoloViagem";
 import ProcessoDisciplinar from "./pages/ProcessoDisciplinar";
 import PesquisaSatisfacao from "./pages/PesquisaSatisfacao";
+import LojaVirtual from "./pages/LojaVirtual";
 
 const queryClient = new QueryClient();
 
@@ -89,6 +90,7 @@ const App = () => (
                 <Route path="/formularios/controle-insights" element={<ControleInsights />} />
                 <Route path="/formularios/protocolo-viagem" element={<ProtocoloViagem />} />
                 <Route path="/formularios/processo-disciplinar" element={<ProcessoDisciplinar />} />
+                <Route path="/formularios/loja-virtual" element={<LojaVirtual />} />
                 <Route path="/acoes-sociais" element={<AcoesSociais />} />
                 <Route path="/gestao-adm" element={<GestaoADM />} />
                 <Route path="/avaliacao-integrantes" element={<AvaliacaoIntegrantes />} />

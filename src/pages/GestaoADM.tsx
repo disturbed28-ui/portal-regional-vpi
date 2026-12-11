@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowLeft, Users, DollarSign, GraduationCap, Cake, Clock, FileEdit, History, ClipboardCheck, XCircle, List, Award, Image, RefreshCw, AlertTriangle, UserMinus, UserX, ListChecks, CalendarRange, ClipboardList, CalendarDays, CreditCard } from "lucide-react";
+import { ArrowLeft, Users, DollarSign, GraduationCap, Cake, Clock, FileEdit, History, ClipboardCheck, XCircle, List, Award, Image, RefreshCw, AlertTriangle, UserMinus, UserX, ListChecks, CalendarRange, ClipboardList, CalendarDays, ShoppingBag } from "lucide-react";
 import { useProfile } from "@/hooks/useProfile";
 import { CriteriosAvaliacaoTab } from "@/components/admin/avaliacao/CriteriosAvaliacaoTab";
 import { PeriodosAvaliacaoTab } from "@/components/admin/avaliacao/PeriodosAvaliacaoTab";
@@ -36,7 +36,8 @@ import { FlyersEstagioList } from "@/components/admin/estagio/flyers/FlyersEstag
 import { AfastadosGestaoTab } from "@/components/gestao/afastados/AfastadosGestaoTab";
 import { DesligadosGestaoTab } from "@/components/gestao/desligados/DesligadosGestaoTab";
 import { AgendasGestaoTab } from "@/components/admin/agendas/AgendasGestaoTab";
-import { PagamentosGestaoTab } from "@/components/gestao/pagamentos/PagamentosGestaoTab";
+import { LojaGestaoTab } from "@/components/gestao/loja/LojaGestaoTab";
+import { loja } from "@/lib/lojaVirtual";
 import { pagamentosAdmin } from "@/lib/pagamentos";
 
 // Todas as rotas que precisamos verificar permissões
@@ -115,6 +116,23 @@ const GestaoADM = () => {
     },
   });
   const podeVerPagamentos = pagamentosP.hasAccess && acessoPagamentos?.ver === true;
+  // Loja Virtual (Vendas e Distribuição): também decidido pelo servidor, que
+  // confere regional, cargo e matriz. A aba reúne Pagamentos, Vendas e Distribuição.
+  const { data: acessoLoja } = useQuery({
+    queryKey: ['permissao-loja', user?.id],
+    enabled: !!user?.id,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      try {
+        return await loja<{ nivel: string | null; vendas: boolean; distribuicao: boolean }>('acesso');
+      } catch {
+        return { nivel: null, vendas: false, distribuicao: false };
+      }
+    },
+  });
+  const podeVerVendas = acessoLoja?.vendas === true;
+  const podeVerDistribuicao = acessoLoja?.distribuicao === true;
+  const podeVerLoja = podeVerPagamentos || podeVerVendas || podeVerDistribuicao;
 
   // Permissões das sub-abas de Integrantes
   const listaP = getPerm('/gestao-adm-integrantes-lista');
@@ -147,10 +165,10 @@ const GestaoADM = () => {
       { value: "desligados", label: "Desligados", icon: UserX, hasAccess: desligadosP.hasAnyAccess },
       { value: "avaliacao", label: "Avaliação dos Integrantes", icon: ClipboardList, hasAccess: criteriosAvalP.hasAnyAccess || periodosAvalP.hasAnyAccess || pendenciasAvalP.hasAnyAccess },
       { value: "agendas", label: "Agenda", icon: CalendarDays, hasAccess: agendasP.hasAnyAccess },
-      { value: "pagamentos", label: "Pagamentos", icon: CreditCard, hasAccess: podeVerPagamentos },
+      { value: "loja", label: "Loja Virtual", icon: ShoppingBag, hasAccess: podeVerLoja },
     ];
     return allTabs.filter(tab => tab.hasAccess);
-  }, [integrantesP.hasAnyAccess, inadimplenciaP.hasAnyAccess, treinamentoP.hasAnyAccess, estagioP.hasAnyAccess, aniversariantesP.hasAnyAccess, afastamentosP.hasAnyAccess, desligadosP.hasAnyAccess, criteriosAvalP.hasAnyAccess, periodosAvalP.hasAnyAccess, agendasP.hasAnyAccess, podeVerPagamentos]);
+  }, [integrantesP.hasAnyAccess, inadimplenciaP.hasAnyAccess, treinamentoP.hasAnyAccess, estagioP.hasAnyAccess, aniversariantesP.hasAnyAccess, afastamentosP.hasAnyAccess, desligadosP.hasAnyAccess, criteriosAvalP.hasAnyAccess, periodosAvalP.hasAnyAccess, agendasP.hasAnyAccess, podeVerLoja]);
 
   // Sub-abas de Avaliação dos Integrantes
   const visibleAvaliacaoSubTabs = useMemo(() => {
@@ -207,7 +225,9 @@ const GestaoADM = () => {
 
   // Determinar aba inicial baseado no que o usuário tem acesso
   const initialMainTab = useMemo(() => {
-    const urlTab = searchParams.get('mainTab');
+    // Links antigos de Pagamentos continuam valendo: a aba agora fica dentro de Loja Virtual.
+    const pedida = searchParams.get('mainTab');
+    const urlTab = pedida === 'pagamentos' ? 'loja' : pedida;
     if (urlTab && visibleTabs.some(t => t.value === urlTab)) {
       return urlTab;
     }
@@ -310,7 +330,7 @@ const GestaoADM = () => {
 
       {/* Content */}
       <div className="max-w-7xl mx-auto px-4 py-4">
-        <Tabs key={podeVerPagamentos ? "com-pagamentos" : "base"} defaultValue={initialMainTab} className="w-full">
+        <Tabs key={podeVerLoja ? "com-loja" : "base"} defaultValue={initialMainTab} className="w-full">
           <div className="overflow-x-auto -mx-4 px-4 pb-2">
             <TooltipProvider delayDuration={300}>
               <TabsList className="inline-flex w-max min-w-full h-auto bg-muted/50 p-1 gap-1">
@@ -639,9 +659,14 @@ const GestaoADM = () => {
               </TabsContent>
             )}
 
-            {podeVerPagamentos && (
-              <TabsContent value="pagamentos" className="m-0">
-                <PagamentosGestaoTab readOnly={acessoPagamentos?.gerenciar !== true} />
+            {podeVerLoja && (
+              <TabsContent value="loja" className="m-0">
+                <LojaGestaoTab
+                  pagamentos={podeVerPagamentos}
+                  pagamentosSomenteLeitura={acessoPagamentos?.gerenciar !== true}
+                  vendas={podeVerVendas}
+                  distribuicao={podeVerDistribuicao}
+                />
               </TabsContent>
             )}
           </div>

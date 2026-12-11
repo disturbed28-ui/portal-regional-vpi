@@ -4475,6 +4475,586 @@ export type Database = {
           },
         ]
       }
+      store_campaign_batch_items: {
+        Row: {
+          batch_id: string
+          contribution_id: string | null
+          id: string
+          order_id: string | null
+          quantidade: number
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id: string
+          contribution_id?: string | null
+          id?: string
+          order_id?: string | null
+          quantidade: number
+        }
+        Update: {
+          batch_id?: string
+          contribution_id?: string | null
+          id?: string
+          order_id?: string | null
+          quantidade?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_campaign_batch_items_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "store_campaign_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_campaign_batch_items_contribution_id_fkey"
+            columns: ["contribution_id"]
+            isOneToOne: true
+            referencedRelation: "store_campaign_contributions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_campaign_batch_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "store_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_campaign_batches: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          criado_por: string
+          criado_por_nome: string | null
+          id: string
+          total_fabricacao: number
+          total_integrantes: number
+          total_reserva: number
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          criado_por: string
+          criado_por_nome?: string | null
+          id?: string
+          total_fabricacao: number
+          total_integrantes: number
+          total_reserva: number
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          criado_por?: string
+          criado_por_nome?: string | null
+          id?: string
+          total_fabricacao?: number
+          total_integrantes?: number
+          total_reserva?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_campaign_batches_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: true
+            referencedRelation: "store_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_campaign_contributions: {
+        Row: {
+          campaign_id: string
+          cancelado_em: string | null
+          cancelado_por: string | null
+          confirmado_em: string | null
+          confirmado_por: string | null
+          created_at: string
+          criado_por: string
+          criado_por_nome: string | null
+          id: string
+          justificativa: string
+          quantidade: number
+          status: string
+          valor_destinado_centavos: number
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          cancelado_em?: string | null
+          cancelado_por?: string | null
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          created_at?: string
+          criado_por: string
+          criado_por_nome?: string | null
+          id?: string
+          justificativa: string
+          quantidade: number
+          status?: string
+          valor_destinado_centavos: number
+        }
+        Update: {
+          campaign_id?: string
+          cancelado_em?: string | null
+          cancelado_por?: string | null
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          created_at?: string
+          criado_por?: string
+          criado_por_nome?: string | null
+          id?: string
+          justificativa?: string
+          quantidade?: number
+          status?: string
+          valor_destinado_centavos?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_campaign_contributions_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "store_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_campaigns: {
+        Row: {
+          abertura_em: string | null
+          ambiente: string
+          codigo: string
+          created_at: string
+          criado_por: string
+          descricao: string | null
+          encerrada_em: string | null
+          encerramento_previsto_em: string | null
+          id: string
+          limite_pagamento_em: string | null
+          limite_pedidos_em: string | null
+          lote_minimo: number
+          nome: string
+          preco_centavos: number
+          product_id: string
+          regional_id: string
+          status: string
+          status_fabricacao: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          abertura_em?: string | null
+          ambiente?: string
+          codigo?: string
+          created_at?: string
+          criado_por: string
+          descricao?: string | null
+          encerrada_em?: string | null
+          encerramento_previsto_em?: string | null
+          id?: string
+          limite_pagamento_em?: string | null
+          limite_pedidos_em?: string | null
+          lote_minimo: number
+          nome: string
+          preco_centavos: number
+          product_id: string
+          regional_id: string
+          status?: string
+          status_fabricacao?: string
+          updated_at?: string
+        }
+        Update: {
+          abertura_em?: string | null
+          ambiente?: string
+          codigo?: string
+          created_at?: string
+          criado_por?: string
+          descricao?: string | null
+          encerrada_em?: string | null
+          encerramento_previsto_em?: string | null
+          id?: string
+          limite_pagamento_em?: string | null
+          limite_pedidos_em?: string | null
+          lote_minimo?: number
+          nome?: string
+          preco_centavos?: number
+          product_id?: string
+          regional_id?: string
+          status?: string
+          status_fabricacao?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_campaigns_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_campaigns_regional_id_fkey"
+            columns: ["regional_id"]
+            isOneToOne: false
+            referencedRelation: "regionais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_campaigns_regional_id_fkey"
+            columns: ["regional_id"]
+            isOneToOne: false
+            referencedRelation: "vw_estrutura_completa"
+            referencedColumns: ["regional_id"]
+          },
+        ]
+      }
+      store_config: {
+        Row: {
+          id: boolean
+          updated_at: string
+          vendas_reais_liberadas: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          updated_at?: string
+          vendas_reais_liberadas?: boolean
+        }
+        Update: {
+          id?: boolean
+          updated_at?: string
+          vendas_reais_liberadas?: boolean
+        }
+        Relationships: []
+      }
+      store_events: {
+        Row: {
+          campaign_id: string | null
+          created_at: string
+          detalhe: NonNullable<Json>
+          id: string
+          order_id: string | null
+          product_id: string | null
+          tipo: string
+          user_id: string | null
+          user_nome: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id?: string | null
+          created_at?: string
+          detalhe?: NonNullable<Json>
+          id?: string
+          order_id?: string | null
+          product_id?: string | null
+          tipo: string
+          user_id?: string | null
+          user_nome?: string | null
+        }
+        Update: {
+          campaign_id?: string | null
+          created_at?: string
+          detalhe?: NonNullable<Json>
+          id?: string
+          order_id?: string | null
+          product_id?: string | null
+          tipo?: string
+          user_id?: string | null
+          user_nome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_events_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "store_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "store_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_events_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_order_deliveries: {
+        Row: {
+          chave: string
+          created_at: string
+          estornado_em: string | null
+          estornado_por: string | null
+          id: string
+          observacao: string | null
+          order_id: string
+          quantidade: number
+          registrado_por: string
+          registrado_por_nome: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chave: string
+          created_at?: string
+          estornado_em?: string | null
+          estornado_por?: string | null
+          id?: string
+          observacao?: string | null
+          order_id: string
+          quantidade: number
+          registrado_por: string
+          registrado_por_nome?: string | null
+        }
+        Update: {
+          chave?: string
+          created_at?: string
+          estornado_em?: string | null
+          estornado_por?: string | null
+          id?: string
+          observacao?: string | null
+          order_id?: string
+          quantidade?: number
+          registrado_por?: string
+          registrado_por_nome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_order_deliveries_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "store_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_orders: {
+        Row: {
+          analise_motivo: string | null
+          analise_nota: string | null
+          analise_pendente: boolean
+          analise_resolvida_em: string | null
+          analise_resolvida_por: string | null
+          campaign_id: string
+          cancelado_em: string | null
+          cancelado_motivo: string | null
+          cancelado_por: string | null
+          cancelamento_ciente_em: string | null
+          chave: string
+          codigo: string
+          created_at: string
+          divisao_id: string | null
+          divisao_texto: string | null
+          id: string
+          integrante_id: string | null
+          nome_colete: string
+          pago_em: string | null
+          payment_request_id: string
+          preco_unitario_centavos: number
+          product_id: string
+          quantidade: number
+          regional_id: string
+          registro_id: number | null
+          user_id: string
+          valor_total_centavos: number
+        }
+        ComputedFields: never
+        Insert: {
+          analise_motivo?: string | null
+          analise_nota?: string | null
+          analise_pendente?: boolean
+          analise_resolvida_em?: string | null
+          analise_resolvida_por?: string | null
+          campaign_id: string
+          cancelado_em?: string | null
+          cancelado_motivo?: string | null
+          cancelado_por?: string | null
+          cancelamento_ciente_em?: string | null
+          chave: string
+          codigo: string
+          created_at?: string
+          divisao_id?: string | null
+          divisao_texto?: string | null
+          id?: string
+          integrante_id?: string | null
+          nome_colete: string
+          pago_em?: string | null
+          payment_request_id: string
+          preco_unitario_centavos: number
+          product_id: string
+          quantidade: number
+          regional_id: string
+          registro_id?: number | null
+          user_id: string
+          valor_total_centavos: number
+        }
+        Update: {
+          analise_motivo?: string | null
+          analise_nota?: string | null
+          analise_pendente?: boolean
+          analise_resolvida_em?: string | null
+          analise_resolvida_por?: string | null
+          campaign_id?: string
+          cancelado_em?: string | null
+          cancelado_motivo?: string | null
+          cancelado_por?: string | null
+          cancelamento_ciente_em?: string | null
+          chave?: string
+          codigo?: string
+          created_at?: string
+          divisao_id?: string | null
+          divisao_texto?: string | null
+          id?: string
+          integrante_id?: string | null
+          nome_colete?: string
+          pago_em?: string | null
+          payment_request_id?: string
+          preco_unitario_centavos?: number
+          product_id?: string
+          quantidade?: number
+          regional_id?: string
+          registro_id?: number | null
+          user_id?: string
+          valor_total_centavos?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_orders_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "store_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_orders_payment_request_id_fkey"
+            columns: ["payment_request_id"]
+            isOneToOne: true
+            referencedRelation: "payment_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_product_images: {
+        Row: {
+          created_at: string
+          criado_por: string | null
+          id: string
+          ordem: number
+          product_id: string
+          storage_path: string | null
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          ordem?: number
+          product_id: string
+          storage_path?: string | null
+          url?: string | null
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          ordem?: number
+          product_id?: string
+          storage_path?: string | null
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_products: {
+        Row: {
+          ativo: boolean
+          cor: string | null
+          created_at: string
+          criado_por: string | null
+          descricao: string | null
+          id: string
+          logo: string | null
+          modelo: string | null
+          nome: string
+          prefixo_pedido: string
+          proximo_numero: number
+          regional_id: string
+          tamanho: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          cor?: string | null
+          created_at?: string
+          criado_por?: string | null
+          descricao?: string | null
+          id?: string
+          logo?: string | null
+          modelo?: string | null
+          nome: string
+          prefixo_pedido: string
+          proximo_numero?: number
+          regional_id: string
+          tamanho?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          cor?: string | null
+          created_at?: string
+          criado_por?: string | null
+          descricao?: string | null
+          id?: string
+          logo?: string | null
+          modelo?: string | null
+          nome?: string
+          prefixo_pedido?: string
+          proximo_numero?: number
+          regional_id?: string
+          tamanho?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_products_regional_id_fkey"
+            columns: ["regional_id"]
+            isOneToOne: false
+            referencedRelation: "regionais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_products_regional_id_fkey"
+            columns: ["regional_id"]
+            isOneToOne: false
+            referencedRelation: "vw_estrutura_completa"
+            referencedColumns: ["regional_id"]
+          },
+        ]
+      }
       system_logs: {
         Row: {
           created_at: string
@@ -5045,6 +5625,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      payment_pode_gerar: { Args: { _request_id: string }; Returns: string }
       payment_registrar_estado: {
         Args: {
           _admin_user_id?: string
@@ -5160,6 +5741,55 @@ export type Database = {
           p_grau: string
         }
         Returns: string
+      }
+      store_ao_confirmar_pagamento: {
+        Args: { _request_id: string }
+        Returns: undefined
+      }
+      store_cancelar_pedido: {
+        Args: {
+          _motivo: string
+          _order_id: string
+          _user_id: string
+          _user_nome: string
+        }
+        Returns: string
+      }
+      store_consolidar_lote: {
+        Args: { _campaign_id: string; _user_id: string; _user_nome: string }
+        Returns: Json
+      }
+      store_criar_pedido: {
+        Args: {
+          _campaign_id: string
+          _chave: string
+          _quantidade: number
+          _user_id: string
+        }
+        Returns: Json
+      }
+      store_meus_alertas: { Args: Record<PropertyKey, never>; Returns: Json }
+      store_pedidos_situacao: {
+        Args: { _campaign_id: string }
+        Returns: {
+          entregue: number
+          no_lote: boolean
+          order_id: string
+          pagamento_status: string
+          situacao: string
+        }[]
+      }
+      store_progresso: { Args: { _campaign_id: string }; Returns: Json }
+      store_registrar_entrega: {
+        Args: {
+          _chave: string
+          _observacao: string
+          _order_id: string
+          _quantidade: number
+          _user_id: string
+          _user_nome: string
+        }
+        Returns: Json
       }
       unaccent: { Args: { "": string }; Returns: string }
       user_grau_num: { Args: { _user_id: string }; Returns: number }
