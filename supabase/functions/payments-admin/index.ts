@@ -245,7 +245,10 @@ Deno.serve(async (req) => {
         return json({ error: 'Faltam credenciais de produção.' }, 409);
       }
       const { data, error } = await admin.rpc('payment_controlar_producao', { _user_id: user.id, _habilitar: corpo.habilitar });
-      if (error) return json({ error: 'Não foi possível alterar o controle de produção; verifique a autorização.' }, 403);
+      if (error) {
+        console.error('controlar_producao falhou:', error.code, error.message);
+        return json({ error: 'Não foi possível alterar o controle de produção; verifique a autorização.' }, 403);
+      }
       return json({ novas_cobrancas_habilitadas: data });
     }
     if (corpo.acao === 'criar_primeira_real') {
