@@ -114,3 +114,9 @@
 - [x] 40 testes passaram; Pix e reembolso total de teste confirmados por Webhook. Tarifas não documentadas na consulta Orders, mantidas indisponíveis; parcial/expiração/divergência sem provocação externa nesta rodada. Relatório em docs/pagamentos-preparacao-producao.md.
 - [x] Credenciais de produção cadastradas pelo formulário seguro; consulta autenticada à conta aceita (Brasil), sem geração real.
 - [ ] Webhook de produção: endereço separado disponível na configuração; assinatura ainda não comprovada por aviso recebido. Primeira cobrança real e validação ponta a ponta aguardam autorização expressa do Diretor Regional.
+
+# Loja Virtual por campanhas
+- [x] Loja em Formulários (Campanhas disponíveis / Meus pedidos), Gestão ADM > Loja Virtual (Pagamentos, Vendas, Distribuição), avisos na caixa de pendências, exportações.
+- [x] Fluxo conferido em campanha de teste: pedido, Pix, confirmação por Webhook, novo Pix após vencimento, cancelamento, Reserva Regional, consolidação do lote, entrega parcial; permissões conferidas com ADM Regional, Diretor de Divisão, integrante comum e diretor de outra regional.
+- [ ] Campanha do boné em rascunho; vendas reais e registro de entrega por outros cargos aguardam autorização expressa do Diretor Regional. Falta publicar a tela.
+- [ ] Não conferido ao vivo: Diretor de Divisão vendo pedidos da própria divisão (só por teste de regra), reembolso e pagamento após cancelamento.
