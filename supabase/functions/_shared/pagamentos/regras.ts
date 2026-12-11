@@ -244,6 +244,13 @@ export function podeCriarPrimeiraReal(f: {
 }): boolean {
   return f.gestor && f.liberacaoExpressa && f.autorizada && f.habilitada && f.credenciaisProntas;
 }
+/**
+ * Quem pode pedir o Pix de uma cobrança real: o Diretor Regional (gestor) ou,
+ * só nos pedidos da Loja Virtual, o próprio dono do pedido.
+ */
+export function podeGerarPixReal(f: { gestor: boolean; dono: boolean; modulo: string }): boolean {
+  return f.gestor || (f.dono && f.modulo === 'loja_virtual');
+}
 export const PRIMEIRA_REAL_CENTAVOS = 100;
 export const ORIGEM_PRIMEIRA_REAL = 'primeira_cobranca_real';
 /** Nunca aplicar aviso de um ambiente à cobrança de outro. */

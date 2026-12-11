@@ -47,6 +47,13 @@ Deno.serve(async (req) => {
     })) {
       return json({ error: mensagemAmigavel('producao_bloqueada'), codigo: 'producao_bloqueada' }, 403);
     }
+    if (cobranca.ambiente === 'producao' && cobranca.modulo_origem === 'loja_virtual') {
+      const { data: lojaCfg, error: erroLoja } = await admin.from('store_config').select('vendas_reais_liberadas').eq('id', true).maybeSingle();
+      if (erroLoja) throw erroLoja;
+      if (lojaCfg?.vendas_reais_liberadas !== true) {
+        return json({ error: mensagemLoja('vendas_reais_nao_liberadas', 'As vendas reais não estão liberadas.'), codigo: 'vendas_reais_nao_liberadas' }, 403);
+      }
+    }
     if (NAO_GERA_NOVA[cobranca.status]) {
       return json({ error: NAO_GERA_NOVA[cobranca.status], codigo: 'status_final', status: cobranca.status }, 409);
     }

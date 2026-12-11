@@ -3,7 +3,7 @@
 // (payment_config.regional_id) e do cargo de quem chama, lidos no servidor.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { nivelAcessoPagamentos } from './regras.ts';
+import { nivelAcessoPagamentos, podeGerarPixReal } from './regras.ts';
 
 export const ROTA_PAGAMENTOS = '/gestao-adm-pagamentos';
 
@@ -85,7 +85,7 @@ export async function carregarCobrancaAutorizada(sessao: Sessao, requestId: stri
   if (!escopo.regionalConta || cobranca.regional_id !== escopo.regionalConta) return naoEncontrada;
   const dono = cobranca.user_id === sessao.user.id && escopo.daRegional;
   const autorizado = acao === 'gerar' && cobranca.ambiente === 'producao'
-    ? escopo.gestor
+    ? podeGerarPixReal({ gestor: escopo.gestor, dono, modulo: cobranca.modulo_origem })
     : dono || escopo.gestor || (acao === 'consultar' && escopo.permitido);
   if (!autorizado) return naoEncontrada;
   return { cobranca };

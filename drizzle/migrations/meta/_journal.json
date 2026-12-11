@@ -253,6 +253,20 @@
       "when": 1796998558748,
       "tag": "0035_loja_numeracao_teste_separada",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797004158403,
+      "tag": "0036_loja_vendas_reais_liberadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797004231601,
+      "tag": "0037_loja_ensaio_pedido_real",
+      "breakpoints": true
     }
   ]
 }

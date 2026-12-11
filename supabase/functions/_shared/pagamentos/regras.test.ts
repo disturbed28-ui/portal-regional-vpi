@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   assinarManifesto, centavosParaValorMp, nivelAcessoPagamentos, interpretarOrder, manifestoWebhook, minutosAteProximaConsulta,
-  podeCriarPrimeiraReal, PRIMEIRA_REAL_CENTAVOS, PRODUCAO_LIBERADA, mesmoAmbiente, resumirErroMp, validarAssinaturaWebhook, valorMpParaCentavos, type OrderMp,
+  podeCriarPrimeiraReal, podeGerarPixReal, PRIMEIRA_REAL_CENTAVOS, PRODUCAO_LIBERADA, mesmoAmbiente, resumirErroMp, validarAssinaturaWebhook, valorMpParaCentavos, type OrderMp,
 } from './regras.ts';
 
 const esperado = { externalReference: 'PGABC123-1', valorCentavos: 5000 };
@@ -164,6 +164,12 @@ describe('preparação de produção', () => {
   });
   test('Bala e demais leitores não podem gerar cobrança real', () => {
     expect(podeCriarPrimeiraReal({ ...pronto, gestor: false })).toBe(false);
+  });
+  test('Pix real: dono só gera o do próprio pedido da Loja Virtual; Diretor Regional gera qualquer um', () => {
+    expect(podeGerarPixReal({ gestor: false, dono: true, modulo: 'loja_virtual' })).toBe(true);
+    expect(podeGerarPixReal({ gestor: false, dono: false, modulo: 'loja_virtual' })).toBe(false);
+    expect(podeGerarPixReal({ gestor: false, dono: true, modulo: 'validacao_producao' })).toBe(false);
+    expect(podeGerarPixReal({ gestor: true, dono: false, modulo: 'validacao_producao' })).toBe(true);
   });
   test('desabilitar novas cobranças bloqueia sua geração', () => {
     expect(podeCriarPrimeiraReal({ ...pronto, habilitada: false })).toBe(false);
