@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import {
   aceitaPagamento, aceitaPedidos, avisoCancelamento, avisoPrazoPagamento, consolidarPorDivisao, linkCampanha,
   resumoDoLote, situacaoCampanha, statusLogisticoPedido, textoDivulgacao, type ProgressoLote, type SituacaoPedido,
