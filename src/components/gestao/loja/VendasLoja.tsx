@@ -50,7 +50,8 @@ export const VendasLoja = () => {
 
   const todas = painel.data?.campanhas ?? [];
   const campanhas = canceladas === "1" ? todas : todas.filter((c) => c.status !== "cancelada" || c.id === campanhaUrl);
-  const selecionada = campanhas.find((c) => c.id === campanhaUrl) ?? campanhas[0] ?? null;
+  // Sem escolha no endereço, começa pela campanha oficial mais recente (as de teste ficam depois).
+  const selecionada = campanhas.find((c) => c.id === campanhaUrl) ?? campanhas.find((c) => c.ambiente === "producao") ?? campanhas[0] ?? null;
   const detalhe = useDetalheCampanha(selecionada?.id ?? null);
   const gestor = painel.data?.nivel === "gestor";
   const completo = gestor || painel.data?.nivel === "regional";

@@ -5001,6 +5001,7 @@ export type Database = {
           nome: string
           prefixo_pedido: string
           proximo_numero: number
+          proximo_numero_teste: number
           regional_id: string
           tamanho: string | null
           updated_at: string
@@ -5018,6 +5019,7 @@ export type Database = {
           nome: string
           prefixo_pedido: string
           proximo_numero?: number
+          proximo_numero_teste?: number
           regional_id: string
           tamanho?: string | null
           updated_at?: string
@@ -5034,6 +5036,7 @@ export type Database = {
           nome?: string
           prefixo_pedido?: string
           proximo_numero?: number
+          proximo_numero_teste?: number
           regional_id?: string
           tamanho?: string | null
           updated_at?: string

@@ -2,6 +2,8 @@ import { CheckCircle2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { resumoDoLote, type ProgressoLote as Dados } from "@/lib/lojaVirtual";
 
+const un = (n: number, adjetivo: string) => `${n} ${n === 1 ? `unidade ${adjetivo}` : `unidades ${adjetivo}s`}`;
+
 /** Progresso do lote: conta só unidades com pagamento confirmado (mais a Reserva Regional, mostrada à parte). */
 export const ProgressoLote = ({ progresso, resumido = false }: { progresso: Dados; resumido?: boolean }) => {
   const lote = resumoDoLote(progresso.pagas, progresso.complementadas, progresso.lote_minimo);
@@ -28,8 +30,8 @@ export const ProgressoLote = ({ progresso, resumido = false }: { progresso: Dado
       )}
       {progresso.complementadas > 0 && (
         <p className="text-xs text-muted-foreground">
-          {progresso.pagas} unidades pagas pelos integrantes. {progresso.complementadas} unidades complementadas pela Regional.{" "}
-          <span className="font-medium text-foreground">{lote.garantidas} unidades garantidas para fabricação.</span>
+          {un(progresso.pagas, "paga")} pelos integrantes. {un(progresso.complementadas, "complementada")} pela Regional.{" "}
+          <span className="font-medium text-foreground">{un(lote.garantidas, "garantida")} para fabricação.</span>
         </p>
       )}
     </div>
