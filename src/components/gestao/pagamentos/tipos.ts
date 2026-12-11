@@ -63,10 +63,13 @@ export const NOMES_EVENTO: Record<string, string> = {
 };
 
 /** Filtros da área de pagamentos guardados na URL. */
+export const ambienteDosFiltros = (valor: string | null): AmbientePagamento =>
+  valor === "teste" ? "teste" : "producao";
+
 export function useFiltrosPagamentos(): [FiltrosPagamentos, (p: Partial<FiltrosPagamentos>) => void] {
   const [params, setParams] = useSearchParams();
   const filtros: FiltrosPagamentos = {
-    ambiente: params.get("pgAmb") === "producao" ? "producao" : "teste",
+    ambiente: ambienteDosFiltros(params.get("pgAmb")),
     de: params.get("pgDe") ?? "",
     ate: params.get("pgAte") ?? "",
     divisaoId: params.get("pgDiv") ?? "",
@@ -82,7 +85,8 @@ export function useFiltrosPagamentos(): [FiltrosPagamentos, (p: Partial<FiltrosP
       if (v) novo.set(chaves[k as keyof FiltrosPagamentos], v);
       else novo.delete(chaves[k as keyof FiltrosPagamentos]);
     }
-    novo.set("mainTab", "pagamentos");
+    novo.set("mainTab", "loja");
+    novo.set("lojaTab", "pagamentos");
     setParams(novo, { replace: true });
   };
   return [filtros, alterar];

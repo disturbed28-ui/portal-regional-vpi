@@ -24,7 +24,7 @@ export const FiltrosPagamentosBar = ({ filtros, onChange, divisoes, modulos }: P
     >
       {filtros.ambiente === "teste"
         ? "Mostrando somente o AMBIENTE DE TESTE — nenhum valor abaixo é dinheiro real."
-        : "PRODUÇÃO — DINHEIRO REAL. Somente registros de produção."}
+        : "Pagamentos reais — os pagamentos de teste não entram nestes valores."}
     </div>
     <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
       <div className="space-y-1">
@@ -33,7 +33,7 @@ export const FiltrosPagamentosBar = ({ filtros, onChange, divisoes, modulos }: P
           <SelectTrigger aria-label="Ambiente"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="teste">Teste</SelectItem>
-            <SelectItem value="producao">Produção</SelectItem>
+            <SelectItem value="producao">Pagamentos reais</SelectItem>
           </SelectContent>
         </Select>
       </div>
