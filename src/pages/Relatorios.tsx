@@ -13,6 +13,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DashboardInadimplencia } from '@/components/relatorios/DashboardInadimplencia';
 import { GraficoEvolucao } from '@/components/relatorios/GraficoEvolucao';
 import { TabelaComparativa } from '@/components/relatorios/TabelaComparativa';
+import { TabelaMovimentacoesEvolucao } from '@/components/relatorios/TabelaMovimentacoesEvolucao';
+import type { PeriodoEvolucao } from '@/lib/movimentacoesEvolucao';
 import { RelatorioSemanalDivisaoAba } from '@/components/relatorios/RelatorioSemanalDivisaoAba';
 import { IntegrantesTab } from '@/components/relatorios/IntegrantesTab';
 import { HistoricoMovimentacoes } from '@/components/relatorios/HistoricoMovimentacoes';
@@ -44,6 +46,10 @@ const Relatorios = () => {
   const { hasAccess: hasAccessCobranca } = useScreenAccess('/relatorios/cobranca', user?.id);
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = searchParams.get('tab');
+  const [visualizacaoEvolucao, setVisualizacaoEvolucao] = useState<string>('total');
+  const [periodoEvolucao, setPeriodoEvolucao] = useState<PeriodoEvolucao>('todos');
+  const [dataInicioEvolucao, setDataInicioEvolucao] = useState<Date | undefined>();
+  const [dataFimEvolucao, setDataFimEvolucao] = useState<Date | undefined>();
 
   const isAdmin = hasRole('admin');
   const grau = profile?.integrante?.grau || profile?.grau;
@@ -80,6 +86,13 @@ const Relatorios = () => {
   });
 
   const { divisoes } = useDivisoes();
+
+  const divisoesRegionalNomes = useMemo(() => {
+    if (profile?.regional_id && divisoes?.length) {
+      return divisoes.filter(d => d.regional_id === profile.regional_id).map(d => d.nome);
+    }
+    return historicoData?.divisoesUnicas || [];
+  }, [profile?.regional_id, divisoes, historicoData?.divisoesUnicas]);
 
   const afastadosFiltros: AfastadosFiltros | undefined = useMemo(() => {
     if (nivel === 'comando') {
@@ -327,6 +340,14 @@ const Relatorios = () => {
                         <GraficoEvolucao 
                           cargas={historicoData.cargas} 
                           divisoesUnicas={historicoData.divisoesUnicas}
+                          visualizacao={visualizacaoEvolucao}
+                          onVisualizacaoChange={setVisualizacaoEvolucao}
+                          periodo={periodoEvolucao}
+                          onPeriodoChange={setPeriodoEvolucao}
+                          dataInicio={dataInicioEvolucao}
+                          onDataInicioChange={setDataInicioEvolucao}
+                          dataFim={dataFimEvolucao}
+                          onDataFimChange={setDataFimEvolucao}
                         />
                       </CardContent>
                     </Card>
@@ -334,6 +355,17 @@ const Relatorios = () => {
                     <TabelaComparativa 
                       cargas={historicoData.cargas}
                       divisoesUnicas={historicoData.divisoesUnicas}
+                    />
+
+                    <TabelaMovimentacoesEvolucao
+                      nivelAcesso={nivel}
+                      regionalUsuario={profile?.integrante?.regional_texto}
+                      divisaoUsuario={profile?.integrante?.divisao_texto}
+                      divisoesRegional={divisoesRegionalNomes}
+                      visualizacao={visualizacaoEvolucao}
+                      periodo={periodoEvolucao}
+                      dataInicio={dataInicioEvolucao}
+                      dataFim={dataFimEvolucao}
                     />
                   </div>
                 ) : (

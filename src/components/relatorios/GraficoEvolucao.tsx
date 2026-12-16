@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { format, startOfMonth, endOfMonth, subMonths, isWithinInterval, parseISO } from 'date-fns';
+import { format, isWithinInterval, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid, Legend, ResponsiveContainer, Tooltip } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { CalendarIcon } from 'lucide-react';
 import { normalizarNomeDivisao } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { intervaloPeriodoEvolucao, type PeriodoEvolucao } from '@/lib/movimentacoesEvolucao';
 
 interface DivisaoSnapshot {
   divisao: string;
@@ -25,50 +26,55 @@ interface CargaHistorica {
 interface GraficoEvolucaoProps {
   cargas: CargaHistorica[];
   divisoesUnicas: string[];
+  visualizacao?: string;
+  onVisualizacaoChange?: (valor: string) => void;
+  periodo?: PeriodoEvolucao;
+  onPeriodoChange?: (valor: PeriodoEvolucao) => void;
+  dataInicio?: Date;
+  onDataInicioChange?: (valor: Date | undefined) => void;
+  dataFim?: Date;
+  onDataFimChange?: (valor: Date | undefined) => void;
 }
 
 const COR_ENTRADAS = 'hsl(142, 71%, 45%)';
 const COR_SAIDAS = 'hsl(0, 84%, 60%)';
 
-export const GraficoEvolucao = ({ cargas, divisoesUnicas }: GraficoEvolucaoProps) => {
+export const GraficoEvolucao = ({
+  cargas,
+  divisoesUnicas,
+  visualizacao: visualizacaoProp,
+  onVisualizacaoChange,
+  periodo: periodoProp,
+  onPeriodoChange,
+  dataInicio: dataInicioProp,
+  onDataInicioChange,
+  dataFim: dataFimProp,
+  onDataFimChange,
+}: GraficoEvolucaoProps) => {
   const isMobile = useIsMobile();
-  const [visualizacao, setVisualizacao] = useState<string>('total');
-  const [periodo, setPeriodo] = useState<string>('todos');
-  const [dataInicio, setDataInicio] = useState<Date | undefined>();
-  const [dataFim, setDataFim] = useState<Date | undefined>();
+  const [visualizacaoLocal, setVisualizacaoLocal] = useState<string>('total');
+  const [periodoLocal, setPeriodoLocal] = useState<PeriodoEvolucao>('todos');
+  const [dataInicioLocal, setDataInicioLocal] = useState<Date | undefined>();
+  const [dataFimLocal, setDataFimLocal] = useState<Date | undefined>();
+
+  const visualizacao = visualizacaoProp ?? visualizacaoLocal;
+  const setVisualizacao = onVisualizacaoChange ?? setVisualizacaoLocal;
+  const periodo = periodoProp ?? periodoLocal;
+  const setPeriodo = (v: string) => (onPeriodoChange ?? setPeriodoLocal)(v as PeriodoEvolucao);
+  const dataInicio = dataInicioProp ?? dataInicioLocal;
+  const setDataInicio = onDataInicioChange ?? setDataInicioLocal;
+  const dataFim = dataFimProp ?? dataFimLocal;
+  const setDataFim = onDataFimChange ?? setDataFimLocal;
 
   // Filtrar cargas por período
   const cargasFiltradas = useMemo(() => {
     if (!cargas || cargas.length === 0) return [];
-
-    if (periodo === 'todos') return cargas || [];
-
-    let inicio: Date;
-    let fim: Date;
-
-    if (periodo === 'mes_atual') {
-      inicio = startOfMonth(new Date());
-      fim = endOfMonth(new Date());
-    } else if (periodo === 'ultimos_3') {
-      inicio = startOfMonth(subMonths(new Date(), 2));
-      fim = endOfMonth(new Date());
-    } else if (periodo === 'ultimos_6') {
-      inicio = startOfMonth(subMonths(new Date(), 5));
-      fim = endOfMonth(new Date());
-    } else if (periodo === 'ultimos_12') {
-      inicio = startOfMonth(subMonths(new Date(), 11));
-      fim = endOfMonth(new Date());
-    } else if (periodo === 'personalizado') {
-      if (!dataInicio || !dataFim) return cargas;
-      inicio = dataInicio;
-      fim = endOfMonth(dataFim);
-    } else {
-      return cargas;
-    }
+    const intervalo = intervaloPeriodoEvolucao(periodo, dataInicio, dataFim);
+    if (!intervalo) return cargas;
 
     return cargas.filter(c => {
       const d = parseISO(c.data_carga);
-      return isWithinInterval(d, { start: inicio, end: fim });
+      return isWithinInterval(d, { start: intervalo.inicio, end: intervalo.fim });
     });
   }, [cargas, periodo, dataInicio, dataFim]);
 
