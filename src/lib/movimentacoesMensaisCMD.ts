@@ -18,7 +18,14 @@ type ItemMovimento = {
   data_entrada?: string;
   data_saida?: string;
   _chave_dedup?: string;
+  _divisao_auto?: string;
 };
+
+// Automatic items are stamped with the division they were read for; an item
+// stamped for another division must never be shown or saved in this report.
+export function somenteDaDivisaoCMD<T extends ItemMovimento>(itens: T[], divisaoId: string): T[] {
+  return itens.filter(item => !item._divisao_auto || item._divisao_auto === divisaoId);
+}
 
 // Keep existing/manual edits; only append newly detected movements in each block.
 export function incorporarMovimentosCMD<T extends ItemMovimento>(existentes: T[], detectados: T[]): T[] {

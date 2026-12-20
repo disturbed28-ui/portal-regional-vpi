@@ -1,7 +1,7 @@
 // @ts-expect-error bun test runtime
 import { describe, it, expect } from 'bun:test';
 import { calcularPeriodoAtual, calcularPeriodoAnterior } from './normalizeText';
-import { incorporarMovimentosCMD, periodoMensalCMD, retornoEfetivoCMD } from './movimentacoesMensaisCMD';
+import { incorporarMovimentosCMD, periodoMensalCMD, retornoEfetivoCMD, somenteDaDivisaoCMD } from './movimentacoesMensaisCMD';
 
 describe('movimentações mensais do CMD', () => {
   it('inclui retorno confirmado manualmente ou pela carga, não previsão ou desligamento', () => {
@@ -44,5 +44,12 @@ describe('movimentações mensais do CMD', () => {
   it('a entrada preenchida não impede a incorporação independente de saída e retorno', () => {
     expect(incorporarMovimentosCMD([], [{ nome_colete: 'A', data_saida: '2026-10-02' }])).toHaveLength(1);
     expect(incorporarMovimentosCMD([{ integrante_id: '1', data_entrada: '2026-10-02' }], [{ integrante_id: '1', data_entrada: '2026-10-20' }])).toHaveLength(2);
+  });
+  it('ao trocar de divisão, itens automáticos lidos para outra divisão não ficam no formulário', () => {
+    const daLeste = { nome_colete: 'Cainan', _chave_dedup: 'novo_cainan', _divisao_auto: 'leste' };
+    const digitado = { nome_colete: 'Manual' };
+    const salvoAntigo = { nome_colete: 'Antigo', _chave_dedup: 'novo_antigo' };
+    expect(somenteDaDivisaoCMD([daLeste, digitado, salvoAntigo], 'regional')).toEqual([digitado, salvoAntigo]);
+    expect(somenteDaDivisaoCMD([daLeste], 'leste')).toEqual([daLeste]);
   });
 });

@@ -68,18 +68,22 @@ function buildFichaCompleta(c: ExpansaoCandidato): string {
 
 /* ---------- Linha do tempo (histórico detalhado) ---------- */
 function LinhaDoTempo({ c }: { c: ExpansaoCandidato }) {
-  const baixaLabel = STATUS_META[c.status]?.label || c.status;
+  const resultado = ["efetivado", "efetivado_reportado"].includes(c.status) ? "Efetivado em"
+    : ["desistente", "desistente_reportado"].includes(c.status) ? "Desistência em"
+    : c.status === "cancelado" ? "Cancelado em" : "Resultado (efetivação ou desistência)";
+  const retorno = c.retorno_dd_status ? RETORNOS_DIVISAO[c.retorno_dd_status as RetornoDivisao]?.label : null;
+  const com = (data: string | null, complemento: string | null | undefined) =>
+    data ? [data, complemento].filter(Boolean).join(" · ") : null;
   const etapas: { label: string; valor: string | null }[] = [
-    ["Divisão de destino", c.divisoes?.nome || null],
-    ["Recebimento da ficha", fmtData(c.data_recebimento)],
-    ["Enviada ao Diretor de Divisão", fmtDataHora(c.enviado_em)],
-    ["Diretor que recebeu", c.enviado_para_nome],
-    ["Telefone do diretor", c.enviado_para_telefone],
-    ["Data de contato com o candidato", fmtData(c.contato_em)],
-    [`Baixa (${baixaLabel})`, fmtDataHora(c.baixa_em)],
-    ["Observação da baixa", c.baixa_observacao],
-    ["Reportado à Expansão", fmtDataHora(c.reportado_em)],
-  ].map(([label, valor]) => ({ label, valor }));
+    { label: "Ficha recebida da Expansão", valor: com(fmtData(c.data_recebimento), c.expansao_nome) },
+    { label: "Cadastrada no portal", valor: com(fmtDataHora(c.created_at), c.cadastrado_por_nome) },
+    { label: "Enviada ao Diretor de Divisão", valor: com(fmtDataHora(c.enviado_em), [c.enviado_para_nome, c.divisoes?.nome].filter(Boolean).join(" · ") || null) },
+    ...(c.retorno_dd_em ? [{ label: "Retorno do Diretor de Divisão", valor: com(fmtDataHora(c.retorno_dd_em), retorno) }] : []),
+    { label: "Contato com o candidato", valor: fmtData(c.contato_em) },
+    { label: resultado, valor: fmtDataHora(c.baixa_em) },
+    ...(c.baixa_observacao ? [{ label: "Observação", valor: c.baixa_observacao }] : []),
+    { label: "Reportado à Expansão", valor: fmtDataHora(c.reportado_em) },
+  ];
 
   return (
     <div className="mt-2 border-l-2 border-muted pl-3 space-y-1.5">
@@ -434,6 +438,7 @@ export function EfetivadosList() {
             <p className="text-xs text-muted-foreground flex items-center gap-2">
               <IdCard className="h-3 w-3" />{c.divisoes?.nome || "—"}
             </p>
+            <LinhaDoTempo c={c} />
             <FichaDetalhe c={c} />
             {(c.status === "efetivado" || c.status === "efetivado_reportado") && (
               <ReportarBotao

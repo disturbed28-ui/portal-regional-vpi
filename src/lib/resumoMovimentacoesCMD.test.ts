@@ -1,7 +1,7 @@
 // @ts-expect-error bun test runtime
 import { describe, it, expect } from 'bun:test';
 import { lerMovimentacoesCMD } from '../../supabase/functions/_shared/movimentacoes-cmd';
-import { unirMovimentosMensaisCMD, totaisEfetivosRegionalCMD, filtrarMovimentosMesCMD } from '../../supabase/functions/_shared/resumo-movimentacoes-cmd';
+import { unirMovimentosMensaisCMD, totaisEfetivosRegionalCMD, filtrarMovimentosMesCMD, removerAutomaticosDeOutraDivisaoCMD } from '../../supabase/functions/_shared/resumo-movimentacoes-cmd';
 
 describe('entradas mensais CMD Centro e Extremo Norte SJC', () => {
   const novos = [
@@ -96,5 +96,35 @@ describe('entradas mensais CMD Centro e Extremo Norte SJC', () => {
     expect(movimentos.saidas.map(m => m.nome_colete)).toEqual(['Júlio']);
     expect(movimentos.saidas[0].data_movimentacao).toBe('2026-10-21T10:33:45Z');
     expect(movimentos.entradas).toHaveLength(0);
+  });
+  it('Pereira reativado e com afastamento encerrado no mesmo retorno aparece uma única vez, como reativação', () => {
+    const reativacao = { integrante_id: 'pereira', nome_colete: 'Pereira', data_entrada: '2026-12-02', motivo_entrada: 'Retorno', tipo_movimentacao: 'REATIVACAO', _chave_dedup: 'manual_1' };
+    const retorno = { integrante_id: null, nome_colete: 'Pereira', data_entrada: '2026-12-02', motivo_entrada: 'Retorno', tipo_movimentacao: 'RETORNO_AFASTAMENTO', _chave_dedup: 'retorno_1' };
+    expect(unirMovimentosMensaisCMD([reativacao, reativacao], [reativacao, retorno], 'data_entrada')).toEqual([reativacao]);
+    expect(unirMovimentosMensaisCMD([], [retorno, reativacao], 'data_entrada')).toEqual([reativacao]);
+    expect(totaisEfetivosRegionalCMD([{ entradas: unirMovimentosMensaisCMD([], [retorno, reativacao], 'data_entrada'), saidas: [] }]).entradas).toBe(1);
+  });
+  it('Albano lançado à mão como saída por afastamento e afastado no sistema aparece uma única vez e não é baixa regional', () => {
+    const manual = { integrante_id: '', nome_colete: 'Albano ', data_saida: '2026-12-08', motivo_codigo: 'confirmar', justificativa: 'Afastamento por motivos financeiros e familiares' };
+    const sistema = { integrante_id: null, nome_colete: 'Albano', data_saida: '2026-12-04', motivo_codigo: 'AFASTAMENTO', justificativa: 'Afastamento', tipo_movimentacao: 'AFASTAMENTO', _chave_dedup: 'afastamento_1' };
+    const salvoAutomatico = { integrante_id: '', nome_colete: 'Albano', data_saida: '2026-12-04', motivo_codigo: 'afastado', justificativa: 'Afastamento', tipo_movimentacao: 'AFASTAMENTO', _chave_dedup: 'afastamento_1' };
+    const resultado = unirMovimentosMensaisCMD([salvoAutomatico, manual], [sistema], 'data_saida');
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0].justificativa).toBe('Afastamento por motivos financeiros e familiares');
+    expect(totaisEfetivosRegionalCMD([{ entradas: [], saidas: resultado }])).toEqual({ entradas: 0, saidas: 0, saldo: 0 });
+  });
+  it('saída manual por desligamento não é confundida com o afastamento do mesmo integrante', () => {
+    const manual = { nome_colete: 'Albano', data_saida: '2026-12-20', motivo_codigo: 'saiu', justificativa: 'Pediu desligamento' };
+    const sistema = { nome_colete: 'Albano', data_saida: '2026-12-04', motivo_codigo: 'AFASTAMENTO', tipo_movimentacao: 'AFASTAMENTO', _chave_dedup: 'afastamento_1' };
+    expect(unirMovimentosMensaisCMD([manual], [sistema], 'data_saida')).toHaveLength(2);
+  });
+  it('Cainan e Vargas, da SJC Leste, salvos por engano no relatório da Regional não aparecem na Regional', () => {
+    const cainan = { nome_colete: 'Cainan', _chave_dedup: 'novo_cainan' };
+    const vargas = { nome_colete: 'Vargas', _chave_dedup: 'novo_vargas' };
+    const digitado = { nome_colete: 'Outro' };
+    const antigo = { nome_colete: 'Antigo', _chave_dedup: 'novo_antigo' };
+    const leste = new Set(['novo_cainan', 'novo_vargas']);
+    expect(removerAutomaticosDeOutraDivisaoCMD([cainan, vargas, digitado, antigo], new Set<string>(), [leste])).toEqual([digitado, antigo]);
+    expect(removerAutomaticosDeOutraDivisaoCMD([cainan, vargas], leste, [new Set<string>()])).toEqual([cainan, vargas]);
   });
 });

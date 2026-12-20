@@ -12,12 +12,13 @@ export type { TipoMovimentacaoConsolidada, MovimentacaoConsolidada } from '../..
 export const useMovimentacoesConsolidadas = (options: UseMovimentacoesConsolidadasOptions | null) => {
   return useQuery({
     queryKey: ['movimentacoes-consolidadas', options?.divisao, options?.dataInicio?.toISOString(), options?.dataFim?.toISOString(), options?.incluirAfastamentos],
-    queryFn: async (): Promise<{ entradas: MovimentacaoConsolidada[]; saidas: MovimentacaoConsolidada[] }> => {
+    queryFn: async (): Promise<{ entradas: MovimentacaoConsolidada[]; saidas: MovimentacaoConsolidada[]; divisao?: string }> => {
       if (!options?.divisao || !options?.dataInicio || !options?.dataFim) {
         return { entradas: [], saidas: [] };
       }
 
-      return lerMovimentacoesCMD(supabase, options);
+      // The division travels with the result so a form never applies another division's list.
+      return { ...(await lerMovimentacoesCMD(supabase, options)), divisao: options.divisao };
     },
     enabled: !!options?.divisao && !!options?.dataInicio && !!options?.dataFim
   });

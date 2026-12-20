@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { useSubmitRelatorioSemanal, SubmitRelatorioParams } from "@/hooks/useRelatorioSemanal";
 import { useAcoesResolucaoDelta } from "@/hooks/useAcoesResolucaoDelta";
 import { format } from "date-fns";
-import { incorporarMovimentosCMD, periodoMensalCMD } from "@/lib/movimentacoesMensaisCMD";
+import { incorporarMovimentosCMD, periodoMensalCMD, somenteDaDivisaoCMD } from "@/lib/movimentacoesMensaisCMD";
 import { intervalosAcoesSociais, montarAcoesSociaisRelatorio } from "@/lib/acoesSociaisRelatorio";
 
 // Constante com nomes de dias da semana
@@ -931,7 +931,10 @@ const FormularioRelatorioSemanal = () => {
   // Reconcile each monthly block independently, including saved reports, without
   // overwriting edits. Re-run for a fresh query or when entering edit mode.
   useEffect(() => {
-    if (!movimentacoesConsolidadas) return;
+    if (!movimentacoesConsolidadas || !divisaoSelecionada?.id) return;
+    // Only apply the list read for the division on screen.
+    if (movimentacoesConsolidadas.divisao && movimentacoesConsolidadas.divisao !== divisaoSelecionada.nome) return;
+    const divisaoAuto = divisaoSelecionada.id;
     const chaveAplicacao = `${divisaoSelecionada?.id}|${semanaResposta.ano_referencia}|${semanaResposta.mes_referencia}|${semanaResposta.semana_no_mes}|${modoEdicao}|${movimentosAtualizadosEm}`;
     if (movimentacoesAplicadas.current === chaveAplicacao) return;
     movimentacoesAplicadas.current = chaveAplicacao;
@@ -948,6 +951,7 @@ const FormularioRelatorioSemanal = () => {
       tipo_movimentacao: m.tipo,
       detalhes: m.detalhes,
       _chave_dedup: m.id,
+      _divisao_auto: divisaoAuto,
     }));
     const saidasDetectadas = movimentacoesConsolidadas.saidas.map(m => ({
       integrante_id: m.integrante_id || "",
@@ -960,9 +964,10 @@ const FormularioRelatorioSemanal = () => {
       origem: "automatico",
       tipo_movimentacao: m.tipo,
       _chave_dedup: m.id,
+      _divisao_auto: divisaoAuto,
     }));
-    setEntradas(atuais => incorporarMovimentosCMD(atuais, entradasDetectadas));
-    setSaidas(atuais => incorporarMovimentosCMD(atuais, saidasDetectadas));
+    setEntradas(atuais => incorporarMovimentosCMD(somenteDaDivisaoCMD(atuais, divisaoAuto), entradasDetectadas));
+    setSaidas(atuais => incorporarMovimentosCMD(somenteDaDivisaoCMD(atuais, divisaoAuto), saidasDetectadas));
     if (entradasDetectadas.length) {
       setTeveEntradas(true);
       setEntradasAplicadasAuto(true);
@@ -1148,8 +1153,8 @@ const FormularioRelatorioSemanal = () => {
       ano_referencia: semanaResposta.ano_referencia,
       mes_referencia: semanaResposta.mes_referencia,
       semana_no_mes: semanaResposta.semana_no_mes,
-      entradas_json: teveEntradas ? entradas : [],
-      saidas_json: teveSaidas ? saidas : [],
+      entradas_json: teveEntradas ? somenteDaDivisaoCMD(entradas, divisaoSelecionada.id) : [],
+      saidas_json: teveSaidas ? somenteDaDivisaoCMD(saidas, divisaoSelecionada.id) : [],
       // ✅ normalizar antes de enviar para garantir que nao salva "-"
       inadimplencias_json: (inadimplencias || []).map((x: any) => ({
         ...x,

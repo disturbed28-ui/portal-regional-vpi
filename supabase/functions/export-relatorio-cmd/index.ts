@@ -1,5 +1,6 @@
 import { registrarSocorrista, linhasSocorristas } from '../_shared/socorristas.ts';
 import { movimentosMensaisRegionalCMD, totaisEfetivosRegionalCMD } from '../_shared/resumo-movimentacoes-cmd.ts';
+import { CABECALHO_EXPANSAO, fichaExpansaoNoPeriodo, linhaExpansaoRelatorio, type FichaExpansaoRelatorio } from '../_shared/expansao-relatorio.ts';
 import ExcelJS from 'npm:exceljs@4.4.0';
 import { corsHeaders } from '../_shared/cors.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -53,14 +54,7 @@ interface DadosIntegrantesAtivos {
   };
 }
 
-interface ExpansaoCandidatoRelatorio {
-  nome_colete: string | null;
-  telefone: string | null;
-  data_recebimento: string | null;
-  contato_em: string | null;
-  status: string | null;
-  baixa_observacao: string | null;
-}
+type ExpansaoCandidatoRelatorio = FichaExpansaoRelatorio;
 
 interface DadosRelatorio {
   regional_nome: string;
@@ -290,8 +284,8 @@ async function fetchDadosRelatorio(
   console.log('[Fetch Dados] Com relatório:', divisoesCompletas.filter(d => d.tem_relatorio).length);
 
   // 7. Buscar candidatos de Expansão da regional
-  // Critério: data_recebimento dentro do período OU status ainda não encerrado
-  // (encerrado = efetivado_reportado, desistente_reportado, cancelado)
+  // Critério: ficha ainda aberta OU qualquer etapa dela (recebimento, cadastro,
+  // envio, contato, resultado, reporte) ocorrida dentro do período
   const ultimoDiaMes = new Date(ano, mes, 0).getDate();
   let diaInicio = 1;
   let diaFim = ultimoDiaMes;
@@ -301,23 +295,16 @@ async function fetchDadosRelatorio(
   const dataInicioPeriodo = `${ano}-${String(mes).padStart(2, '0')}-${String(diaInicio).padStart(2, '0')}`;
   const dataFimPeriodo = `${ano}-${String(mes).padStart(2, '0')}-${String(diaFim).padStart(2, '0')}`;
 
-  const STATUS_ENCERRADOS = ['efetivado_reportado', 'desistente_reportado', 'cancelado'];
-
   const { data: candidatosExpansao, error: expansaoError } = await supabase
     .from('expansao_candidatos')
-    .select('nome_colete, telefone, data_recebimento, contato_em, status, baixa_observacao')
+    .select('nome_colete, nome_completo, telefone, status, data_recebimento, created_at, enviado_em, contato_em, baixa_em, reportado_em, baixa_observacao, divisoes:divisao_id(nome)')
     .eq('regional_id', regional_id)
-    .order('data_recebimento', { ascending: true });
+    .order('data_recebimento', { ascending: true }).order('id');
 
-  if (expansaoError) console.error('[Fetch Dados] Erro ao buscar expansão:', expansaoError.message);
+  if (expansaoError) throw new Error(`Erro ao buscar fichas de Expansão: ${expansaoError.message}`);
 
-  const expansaoFiltrada: ExpansaoCandidatoRelatorio[] = (candidatosExpansao || []).filter((c: any) => {
-    const dentroPeriodo = c.data_recebimento &&
-      c.data_recebimento >= dataInicioPeriodo &&
-      c.data_recebimento <= dataFimPeriodo;
-    const naoEncerrado = !STATUS_ENCERRADOS.includes(c.status);
-    return dentroPeriodo || naoEncerrado;
-  });
+  const expansaoFiltrada: ExpansaoCandidatoRelatorio[] = ((candidatosExpansao || []) as any[])
+    .filter(c => fichaExpansaoNoPeriodo(c, dataInicioPeriodo, dataFimPeriodo));
 
   console.log('[Fetch Dados] Candidatos expansão no relatório:', expansaoFiltrada.length);
 
@@ -841,27 +828,14 @@ function formatarDataBR(data: string | null): string {
 // Bloco 18: Expansão (regional, no final do relatório)
 function adicionarBlocoExpansao(wsData: any[][], dados: DadosRelatorio, row: number): number {
   wsData[row++] = ['EXPANSÃO'];
-  wsData[row++] = ['Nome de colete', 'Telefone', 'Data de recebimento da ficha', 'Data de contato', 'Converteu', 'Motivo/Observação'];
+  wsData[row++] = [...CABECALHO_EXPANSAO];
 
   const candidatos = dados.expansao_candidatos || [];
 
   if (candidatos.length === 0) {
     wsData[row++] = ['Sem candidatos de expansão'];
   } else {
-    candidatos.forEach(c => {
-      let converteu = '-';
-      if (c.status === 'efetivado' || c.status === 'efetivado_reportado') converteu = 'Sim';
-      else if (c.status === 'desistente' || c.status === 'desistente_reportado') converteu = 'Não';
-
-      wsData[row++] = [
-        c.nome_colete || '-',
-        c.telefone || '-',
-        formatarDataBR(c.data_recebimento),
-        formatarDataBR(c.contato_em),
-        converteu,
-        c.baixa_observacao || '-',
-      ];
-    });
+    candidatos.forEach(c => { wsData[row++] = linhaExpansaoRelatorio(c); });
   }
 
   wsData[row++] = [];
@@ -1014,6 +988,8 @@ async function generateXlsxReport(dados: DadosRelatorio): Promise<ArrayBuffer> {
   ws.columns = [
     { width: 50 }, { width: 15 }, { width: 15 }, { width: 15 },
     { width: 15 }, { width: 15 }, { width: 15 }, { width: 15 },
+    // I:K are used only by the Expansão block (dates and observation).
+    { width: 15 }, { width: 15 }, { width: 40 },
   ];
 
   // Adicionar todas as linhas
