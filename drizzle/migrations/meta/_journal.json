@@ -274,6 +274,13 @@
       "when": 1797004470183,
       "tag": "0038_loja_arquivar_campanhas_teste",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797859039920,
+      "tag": "0039_cadastro_inativo_ao_desligar",
+      "breakpoints": true
     }
   ]
 }
