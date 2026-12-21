@@ -26,4 +26,4 @@
 - First-access registration and profile edits submit contact fields atomically through the authenticated own-profile endpoint; shared validation and explicit post-save profile refresh prevent partial registration and duplicate completion prompts while preserving server-read approval status.
 - Global form catalog entries are visible across regionals by RLS only; they never grant response access.
 - Loja Virtual rules: `supabase/functions/_shared/loja/AGENTS.md`.
-- Dismissed/transferred members lose access via the `integrantes_portal` trigger `integrantes_inativar_cadastro_desligado`, covering every write path; reactivation restores nothing.
+- Dismissal cuts and return restores profile access in the `integrantes_portal` trigger `integrantes_inativar_cadastro_desligado`; its cargo→role rule mirrors `admin-import-integrantes`, change both.

@@ -281,6 +281,13 @@
       "when": 1797859039920,
       "tag": "0039_cadastro_inativo_ao_desligar",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797859431808,
+      "tag": "0040_cadastro_reativa_no_retorno",
+      "breakpoints": true
     }
   ]
 }
