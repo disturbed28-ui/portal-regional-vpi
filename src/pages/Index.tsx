@@ -240,10 +240,20 @@ const Index = () => {
 
           {/* Avatar */}
           <div className="flex justify-center items-center mb-4 relative">
-            <div
-              className="w-32 h-32 rounded-full bg-secondary border-2 border-border bg-cover bg-center"
-              style={{
-                backgroundImage: userPhoto ? `url(${userPhoto})` : `url('/images/skull.png')`,
+            <img
+              data-testid="home-avatar"
+              src={userPhoto || "/images/skull.png"}
+              alt=""
+              width={128}
+              height={128}
+              loading="eager"
+              fetchPriority="high"
+              className="w-32 h-32 rounded-full bg-secondary border-2 border-border object-cover object-center"
+              onError={(event) => {
+                const image = event.currentTarget;
+                if (image.getAttribute("src") !== "/images/skull.png") {
+                  image.src = "/images/skull.png";
+                }
               }}
             />
             {isLoggedIn && profile?.id && (

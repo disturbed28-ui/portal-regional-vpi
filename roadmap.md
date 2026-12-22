@@ -1,3 +1,9 @@
+# LCP — página inicial
+- [x] Confirmar dados reais: inicial LCP p75 6.210 ms (275 leituras), FCP p75 2.501 ms (304 leituras), de 15 a 22/12/2026.
+- [x] Antecipar fonte e avatar padrão apenas na inicial; avatar como imagem prioritária com dimensões e recuperação de foto indisponível, sem alterar permissões.
+- [x] Compilação OK; inicial conectada/desconectada em 1280 px e conectada em 366 px conferidas; imagem prioritária carregada, recuperação de foto indisponível e ausência de transbordamento confirmadas. Medições locais não demonstram ganho no p75 real.
+- [ ] Publicar e aguardar novas leituras de visitantes para comparar o LCP real após os ajustes.
+
 # Socorristas nos relatórios
 - [x] Preservar Sim/Não na fusão e importação por ID; arquivos antigos ou células vazias preservam o valor. Coluna adicionada e função de importação implantada, sem mudar permissões.
 - [x] Incluir ativos por divisão no resumo CMD, estatísticas salvas e exportação de integrantes; leituras de integrantes paginadas, formulário agrupa por ID de divisão.
