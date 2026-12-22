@@ -1,3 +1,5 @@
+import { lerMetricasEfetivo } from '../_shared/metricas-efetivo.ts';
+import { LEGENDAS_METRICAS, percentualMetrica, textoMetrica } from '../_shared/metricas-semaforo.ts';
 import { registrarSocorrista, linhasSocorristas } from '../_shared/socorristas.ts';
 import { movimentosMensaisRegionalCMD, totaisEfetivosRegionalCMD } from '../_shared/resumo-movimentacoes-cmd.ts';
 import { CABECALHO_EXPANSAO, fichaExpansaoNoPeriodo, linhaExpansaoRelatorio, type FichaExpansaoRelatorio } from '../_shared/expansao-relatorio.ts';
@@ -57,6 +59,7 @@ interface DadosIntegrantesAtivos {
 type ExpansaoCandidatoRelatorio = FichaExpansaoRelatorio;
 
 interface DadosRelatorio {
+  metricas: Awaited<ReturnType<typeof lerMetricasEfetivo>>;
   regional_nome: string;
   regional_numero_romano: string;
   ano: number;
@@ -319,6 +322,7 @@ async function fetchDadosRelatorio(
   const periodosSet = new Set([1, 2, 3]);
 
   return {
+    metricas: await lerMetricasEfetivo(supabase, { regionalId: regional_id }),
     regional_nome: regional.nome,
     regional_numero_romano: extrairNumeroRomano(regional.nome),
     ano,
@@ -397,7 +401,7 @@ function adicionarBlocoMovimentacao(wsData: any[][], dados: DadosRelatorio, row:
 // Bloco 4: Crescimento Atual
 function adicionarBlocoCrescimentoAtual(wsData: any[][], dados: DadosRelatorio, row: number): number {
   wsData[row++] = ['CRESCIMENTO ATUAL'];
-  wsData[row++] = ['Divisão', 'Mês Anterior', 'Total Atual', 'Crescimento'];
+  wsData[row++] = ['Divisão', 'Mês Anterior', 'Total Atual', 'Crescimento', 'Indicador'];
   
   let totalMesAnteriorGeral = 0;
   let totalAtualGeral = 0;
@@ -417,7 +421,7 @@ function adicionarBlocoCrescimentoAtual(wsData: any[][], dados: DadosRelatorio, 
       ? ((totalAtual - mesAnterior) / mesAnterior * 100).toFixed(1) + '%'
       : (totalAtual > 0 ? '+100%' : '-');
     
-    wsData[row++] = [div.divisao_nome, mesAnterior, totalAtual, crescimentoDiv];
+    wsData[row++] = [div.divisao_nome, mesAnterior, totalAtual, crescimentoDiv, textoMetrica('crescimento', percentualMetrica(totalAtual - mesAnterior, mesAnterior))];
     
     totalMesAnteriorGeral += mesAnterior;
     totalAtualGeral += totalAtual;
@@ -427,7 +431,7 @@ function adicionarBlocoCrescimentoAtual(wsData: any[][], dados: DadosRelatorio, 
     ? ((totalAtualGeral - totalMesAnteriorGeral) / totalMesAnteriorGeral * 100).toFixed(1) + '%'
     : (totalAtualGeral > 0 ? '+100%' : '-');
   
-  wsData[row++] = ['TOTAL', totalMesAnteriorGeral, totalAtualGeral, crescimentoTotal];
+  wsData[row++] = ['TOTAL', totalMesAnteriorGeral, totalAtualGeral, crescimentoTotal, textoMetrica('crescimento', percentualMetrica(totalAtualGeral - totalMesAnteriorGeral, totalMesAnteriorGeral))];
   wsData[row++] = [];
   return row;
 }
@@ -875,6 +879,8 @@ function adicionarBlocoMetaCrescimento(wsData: any[][], dados: DadosRelatorio, r
   wsData[row++] = ['META DE CRESCIMENTO (4%)'];
   wsData[row++] = ['Base Mês Anterior', 'Meta (4%)', 'Entradas Acum.', 'Saídas Acum.', 'Saldo', '% Crescimento'];
   wsData[row++] = [base, metaIntegrantes, entradas, saidas, saldo, `${pct}%`];
+  wsData[row++] = [textoMetrica('crescimento', base > 0 ? percentual : null)];
+  wsData[row++] = [LEGENDAS_METRICAS.crescimento];
   wsData[row++] = [mensagem];
   wsData[row++] = [`Períodos considerados: ${dados.acumulado_mes.periodos.join(', ') || '-'}`];
   wsData[row++] = [];
@@ -882,6 +888,27 @@ function adicionarBlocoMetaCrescimento(wsData: any[][], dados: DadosRelatorio, r
 }
 
 
+
+// Current membership snapshot, separate from saved collection actions in the period.
+function adicionarBlocoMetricas(wsData: any[][], dados: DadosRelatorio, row: number): number {
+  wsData[row++] = ['INDICADORES DO EFETIVO ATUAL'];
+  wsData[row++] = ['Divisão', 'Ativos', 'Devedores', 'Inadimplência', 'Afastados', 'Afastamento'];
+  for (const div of dados.divisoes) {
+    const m = dados.metricas.porDivisao[div.divisao_id] || dados.metricas.porDivisao[div.divisao_nome] || { total: 0, devedores: 0, afastados: 0 };
+    wsData[row++] = [div.divisao_nome, m.total, m.devedores, textoMetrica('inadimplencia', percentualMetrica(m.devedores, m.total)), m.afastados, textoMetrica('afastamento', percentualMetrica(m.afastados, m.total))];
+  }
+  const m = dados.metricas;
+  wsData[row++] = ['TOTAL', m.total, m.devedores, textoMetrica('inadimplencia', percentualMetrica(m.devedores, m.total)), m.afastados, textoMetrica('afastamento', percentualMetrica(m.afastados, m.total))];
+  wsData[row++] = [];
+  wsData[row++] = ['LEGENDAS DAS MÉTRICAS'];
+  wsData[row++] = ['Métrica', 'Faixas'];
+  wsData[row++] = ['Crescimento', LEGENDAS_METRICAS.crescimento];
+  wsData[row++] = ['Inadimplência', LEGENDAS_METRICAS.inadimplencia];
+  wsData[row++] = ['Afastamento', LEGENDAS_METRICAS.afastamento];
+  wsData[row++] = ['Referência', 'Crescimento mensal no mês escolhido; inadimplência e afastamento são a fotografia do efetivo ativo no momento da exportação.'];
+  wsData[row++] = [];
+  return row;
+}
 
 // ============================================================================
 // GERAÇÃO DO XLSX
@@ -892,7 +919,7 @@ const BLOCK_TITLE_KEYWORDS = [
   'MOVIMENTAÇÃO', 'CRESCIMENTO', 'EFETIVO', 'INADIMPLÊNCIA',
   'AÇÕES DE', 'AÇÕES SOCIAIS', 'ENTRADAS', 'CONFLITOS',
   'BATEDORES', 'SOCORRISTAS', 'CAVEIRAS', 'SGT ARMAS', 'COMBATE', 'LOBOS', 'URSINHOS',
-  'EXPANSÃO', 'PERÍODO',
+  'EXPANSÃO', 'PERÍODO', 'INDICADORES DO EFETIVO', 'LEGENDAS DAS MÉTRICAS',
 ];
 
 
@@ -912,6 +939,7 @@ async function generateXlsxReport(dados: DadosRelatorio): Promise<ArrayBuffer> {
   row = adicionarBlocoMovimentacao(wsData, dados, row);
   row = adicionarBlocoCrescimentoAtual(wsData, dados, row);
   row = adicionarBlocoEfetivo(wsData, dados, row);
+  row = adicionarBlocoMetricas(wsData, dados, row);
   row = adicionarBlocoInadimplencia(wsData, dados, row);
   row = adicionarBlocoAcoesInadimplencia(wsData, dados, row);
   row = adicionarBlocoMetaCrescimento(wsData, dados, row);
@@ -943,7 +971,9 @@ async function generateXlsxReport(dados: DadosRelatorio): Promise<ArrayBuffer> {
     if (!linha || !linha[0]) continue;
     const titulo = String(linha[0]).trim().toUpperCase();
 
-    if (titulo === 'SOCORRISTAS') {
+    if (titulo === 'LEGENDAS DAS MÉTRICAS') {
+      for (let j = i + 1; j < wsData.length && wsData[j]?.length; j++) merges.push(`B${j + 1}:H${j + 1}`);
+    } else if (titulo === 'SOCORRISTAS') {
       for (let j = i + 1; j < wsData.length && wsData[j]?.length; j++) {
         if (String(wsData[j][0]) === 'TOTAL GERAL') break;
         merges.push(`B${j + 1}:G${j + 1}`);
@@ -1109,6 +1139,14 @@ async function generateXlsxReport(dados: DadosRelatorio): Promise<ArrayBuffer> {
       linha.height = Math.max(22, Math.max(linhasNomes, linhasDivisao) * 16 + 8);
     }
   }
+
+  // Explicit fills preserve the signal even in Excel installations without emoji colors.
+  ws.eachRow(linha => linha.eachCell(cell => {
+    const value = typeof cell.value === 'string' ? cell.value : '';
+    const cor = value.startsWith('🟢 ') ? 'FFC6EFCE' : value.startsWith('🟡 ') ? 'FFFFEB9C' : value.startsWith('🔴 ') ? 'FFFFC7CE' : null;
+    if (cor) { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: cor } }; cell.font = { ...cell.font, bold: true }; }
+    if (cor || value.includes(' • ') || value.startsWith('Fotografia') || value.startsWith('Crescimento mensal')) { cell.alignment = { ...cell.alignment, wrapText: true, vertical: 'top' }; linha.height = Math.max(linha.height || 20, 60); }
+  }));
 
   // Gerar buffer
   const buffer = await wb.xlsx.writeBuffer();

@@ -1,3 +1,4 @@
+import { MetricasEfetivo } from '@/components/shared/MetricasEfetivo';
 import { useRelatorioSemanalResumo } from '@/hooks/useRelatorioSemanalResumo';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
@@ -110,6 +111,7 @@ export const RelatorioSemanalResumo = ({ regionalId, ano, mes, semana }: Relator
           <CardTitle>Resumo do Relatório - {regional?.nome}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
+          <MetricasEfetivo regionalId={regionalId} enabled={!!regionalId} />
           <RelatorioTable 
             divisoes={dadosRelatorio.divisoes} 
             totais={dadosRelatorio.totais}

@@ -122,3 +122,9 @@
 - [ ] Registro de entrega por outros cargos aguarda autorização. Falta publicar a tela.
 - [ ] Não conferido ao vivo: Diretor de Divisão vendo pedidos da própria divisão (só por teste de regra), reembolso e pagamento após cancelamento.
 - [x] Campanhas de teste arquivadas e fora das listagens (conferido na tela); título do cartão de pagamento real virou "Pagamento via Pix" (não conferido na tela). Primeiro pedido real BON-000001 (R$ 116,00) confirmado pelo Webhook de produção.
+
+# Métricas — sinalização oficial
+- [x] Aplicar faixas compartilhadas nas telas pertinentes de Gestão ADM, formulário/resumo CMD, comparação de evolução e aba Relatório; sem alterar cálculos ou acesso.
+- [x] Incluir classificação e legendas no Excel CMD, preservando contas e acesso; arquivo gerado pelo código real com dados fictícios, reaberto e cores/valores conferidos.
+- [x] Onze testes de faixas e 26 testes de movimentações passaram; Gestão ADM conferida em 1280 e 366 px, compilação OK; exportação implantada.
+- [ ] Conferir formulário/resumo CMD, Evolução e download real pela interface: sessão disponível de Marcelo é bloqueada na página Relatórios; não ampliar permissões.

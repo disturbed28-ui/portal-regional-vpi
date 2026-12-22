@@ -1,3 +1,4 @@
+import { IndicadorMetrica } from '@/components/shared/IndicadorMetrica';
 import { AlertTriangle, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { MetaCrescimentoResultado } from '@/lib/metaCrescimento';
@@ -38,6 +39,7 @@ export const MetaCrescimentoAlerta = ({
         <Icone className="h-5 w-5 flex-shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
           <p className="font-bold text-sm">{titulos[meta.status]}</p>
+          <IndicadorMetrica tipo="crescimento" percentual={meta.baseDisponivel ? meta.percentual : null} mostrarLegenda />
           <p className="text-xs mt-1 leading-relaxed">{meta.mensagem}</p>
           {!compacto && meta.baseDisponivel && (
             <p className="text-[11px] mt-1 opacity-90">

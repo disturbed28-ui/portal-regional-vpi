@@ -1,3 +1,4 @@
+import { MetricasEfetivo } from '@/components/shared/MetricasEfetivo';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -385,6 +386,7 @@ const Relatorios = () => {
 
               {/* Nova aba Afastamentos */}
               <TabsContent value="afastamentos">
+                <MetricasEfetivo somente="afastamento" regionalId={nivel !== 'comando' ? profile?.regional_id : undefined} divisaoId={nivel === 'divisao' ? profile?.divisao_id : undefined} enabled={!!profile && (nivel === 'comando' || !!profile.regional_id) && (nivel !== 'divisao' || !!profile.divisao_id)} />
                 <Tabs defaultValue="ativos" className="w-full">
                   <div className="overflow-x-auto -mx-4 px-4 pb-2">
                     <TabsList className="inline-flex w-max min-w-full h-auto bg-muted/50 p-1 gap-1">

@@ -1,3 +1,4 @@
+import { MetricasEfetivo } from "@/components/shared/MetricasEfetivo";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Plus, Trash2, Check, Calendar } from "lucide-react";
@@ -1853,6 +1854,7 @@ const FormularioRelatorioSemanal = () => {
           )}
         </Card>
 
+        {divisaoSelecionada?.id && <MetricasEfetivo regionalId={divisaoSelecionada.regional_id} divisaoId={divisaoSelecionada.id} />}
         {/* Estatísticas da Divisão */}
         {estatisticas && (
           <Card className="p-4 sm:p-6">

@@ -1,3 +1,5 @@
+import { IndicadorMetrica } from '@/components/shared/IndicadorMetrica';
+import { LEGENDAS_METRICAS, percentualMetrica } from '@/lib/metricasSemaforo';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card } from '@/components/ui/card';
 import { DivisaoRelatorio, TotaisRelatorio } from '@/hooks/useRelatorioData';
@@ -21,7 +23,8 @@ export const RelatorioTable = ({ divisoes, totais, regionalNome }: RelatorioTabl
               <TableHead className="text-center font-bold border-r border-border text-muted-foreground">Saldo</TableHead>
               <TableHead className="text-center font-bold border-r border-border text-muted-foreground">Total Integ. Anterior</TableHead>
               <TableHead className="text-center font-bold border-r border-border text-muted-foreground">Total Integ. Atual</TableHead>
-              <TableHead className="text-center font-bold text-muted-foreground">Devedores</TableHead>
+              <TableHead className="text-center font-bold text-muted-foreground">Devedores / Inadimplência</TableHead>
+              <TableHead className="text-center font-bold text-muted-foreground">Crescimento</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -37,7 +40,8 @@ export const RelatorioTable = ({ divisoes, totais, regionalNome }: RelatorioTabl
                 </TableCell>
                 <TableCell className="text-center border-r border-border">{divisao.total_anterior}</TableCell>
                 <TableCell className="text-center border-r border-border">{divisao.total_atual}</TableCell>
-                <TableCell className="text-center">{divisao.devedores}</TableCell>
+                <TableCell className="text-center">{divisao.devedores}<IndicadorMetrica tipo="inadimplencia" percentual={percentualMetrica(divisao.devedores, divisao.total_atual)} /></TableCell>
+                <TableCell><IndicadorMetrica tipo="crescimento" percentual={percentualMetrica(divisao.total_atual - divisao.total_anterior, divisao.total_anterior)} /></TableCell>
               </TableRow>
             ))}
             <TableRow className="bg-primary/10 font-bold">
@@ -53,11 +57,13 @@ export const RelatorioTable = ({ divisoes, totais, regionalNome }: RelatorioTabl
               </TableCell>
               <TableCell className="text-center border-r border-border">{totais.total_anterior}</TableCell>
               <TableCell className="text-center border-r border-border">{totais.total_atual}</TableCell>
-              <TableCell className="text-center">{totais.devedores}</TableCell>
+              <TableCell className="text-center">{totais.devedores}<IndicadorMetrica tipo="inadimplencia" percentual={percentualMetrica(totais.devedores, totais.total_atual)} /></TableCell>
+              <TableCell><IndicadorMetrica tipo="crescimento" percentual={percentualMetrica(totais.total_atual - totais.total_anterior, totais.total_anterior)} /></TableCell>
             </TableRow>
           </TableBody>
         </Table>
       </div>
+      <div className="p-3 space-y-1 text-xs text-muted-foreground"><p>{LEGENDAS_METRICAS.crescimento}</p><p>{LEGENDAS_METRICAS.inadimplencia}</p></div>
     </Card>
   );
 };

@@ -1,3 +1,5 @@
+import { IndicadorMetrica } from '@/components/shared/IndicadorMetrica';
+import { percentualMetrica } from '@/lib/metricasSemaforo';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Card, CardContent } from '@/components/ui/card';
@@ -118,6 +120,7 @@ export const TabelaComparativa = ({ cargas, divisoesUnicas }: TabelaComparativaP
                         {linha.variacaoTotal > 0 ? '+' : ''}{linha.variacaoTotal}
                       </span>
                     </div>
+                    <IndicadorMetrica tipo="crescimento" percentual={percentualMetrica(linha.variacaoTotal, linha.valores[0])} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -137,6 +140,7 @@ export const TabelaComparativa = ({ cargas, divisoesUnicas }: TabelaComparativaP
                       {variacaoTotalRegional > 0 ? '+' : ''}{variacaoTotalRegional}
                     </span>
                   </div>
+                  <IndicadorMetrica tipo="crescimento" percentual={percentualMetrica(variacaoTotalRegional, totaisRegionais[0])} />
                 </TableCell>
               </TableRow>
             </TableBody>

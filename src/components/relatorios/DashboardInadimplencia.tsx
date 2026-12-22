@@ -1,3 +1,4 @@
+import { MetricasEfetivo } from '@/components/shared/MetricasEfetivo';
 import { useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -93,6 +94,7 @@ export const DashboardInadimplencia = ({ userId, readOnly = false }: DashboardIn
         title: "Baixa realizada", 
         description: `${nomeColete} marcado como liquidado (${data.length} registro${data.length > 1 ? 's' : ''})` 
       });
+      queryClient.invalidateQueries({ queryKey: ['metricas-efetivo'] });
       queryClient.invalidateQueries({ queryKey: ['mensalidades-devedores-ativos'] });
       queryClient.invalidateQueries({ queryKey: ['mensalidades-devedores-cronicos'] });
     } catch (error) {
@@ -112,6 +114,7 @@ export const DashboardInadimplencia = ({ userId, readOnly = false }: DashboardIn
       {/* Banner de somente leitura */}
       {readOnly && <ReadOnlyBanner className="mb-4" />}
 
+      <MetricasEfetivo somente="inadimplencia" regionalId={nivelAcesso !== 'comando' ? profile?.regional_id : undefined} divisaoId={nivelAcesso === 'divisao' ? profile?.divisao_id : undefined} enabled={!!profile && (nivelAcesso === 'comando' || !!profile.regional_id) && (nivelAcesso !== 'divisao' || !!profile.divisao_id)} />
       {/* Cards: Devedores, Total, Crônicos (removido Média) */}
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         {/* Total Devedores */}

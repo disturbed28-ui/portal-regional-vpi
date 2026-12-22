@@ -1,3 +1,5 @@
+import { MetricasEfetivo } from '@/components/shared/MetricasEfetivo';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +33,7 @@ interface AfastadosGestaoTabProps {
 }
 
 export const AfastadosGestaoTab = ({ userId, readOnly = false }: AfastadosGestaoTabProps) => {
+  const queryClient = useQueryClient();
   const { profile } = useProfile(userId);
   const nivelAcesso = getNivelAcessoAdmin(profile?.grau);
 
@@ -140,6 +143,7 @@ export const AfastadosGestaoTab = ({ userId, readOnly = false }: AfastadosGestao
           { duration: 6000 }
         );
         refetch();
+        queryClient.invalidateQueries({ queryKey: ['metricas-efetivo'] });
       } else {
         throw new Error(data?.error || 'Erro desconhecido');
       }
@@ -196,6 +200,7 @@ export const AfastadosGestaoTab = ({ userId, readOnly = false }: AfastadosGestao
         setErros([]);
         setEstatisticas(null);
         refetch();
+        queryClient.invalidateQueries({ queryKey: ['metricas-efetivo'] });
       } else {
         throw new Error(data?.error || 'Erro desconhecido');
       }
@@ -215,6 +220,7 @@ export const AfastadosGestaoTab = ({ userId, readOnly = false }: AfastadosGestao
       setShowBaixaModal(false);
       setSelectedAfastado(null);
       refetch();
+      queryClient.invalidateQueries({ queryKey: ['metricas-efetivo'] });
     } catch (error: any) {
       toast.error(error.message || 'Erro ao registrar baixa');
     }
@@ -458,6 +464,7 @@ export const AfastadosGestaoTab = ({ userId, readOnly = false }: AfastadosGestao
         </Card>
       )}
 
+      <MetricasEfetivo somente="afastamento" regionalId={nivelAcesso !== 'comando' ? profile?.regional_id : undefined} enabled={!!profile && (nivelAcesso === 'comando' || !!profile.regional_id)} />
       {/* Lista de Afastados Ativos */}
       <Card>
         <CardHeader>
