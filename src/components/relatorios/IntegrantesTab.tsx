@@ -135,7 +135,7 @@ export const IntegrantesTab = () => {
 
               {/* Total do Bloco */}
               <div className="flex items-center justify-end px-2 py-1">
-                <span className="text-xs font-semibold" style={{ color: '#000000' }}>
+                <span className="text-xs font-semibold text-foreground">
                   Total {grupo.nome}: {grupo.integrantes.length} {grupo.integrantes.length === 1 ? 'integrante' : 'integrantes'}
                 </span>
               </div>
@@ -144,7 +144,7 @@ export const IntegrantesTab = () => {
 
           {/* Total Geral */}
           <div className="flex items-center justify-center px-2 py-3 mt-4 border-t">
-            <span className="text-sm font-bold" style={{ color: '#000000' }}>
+            <span className="text-sm font-bold text-foreground">
               Total Geral: {integrantes.length} {integrantes.length === 1 ? 'integrante' : 'integrantes'}
             </span>
           </div>
