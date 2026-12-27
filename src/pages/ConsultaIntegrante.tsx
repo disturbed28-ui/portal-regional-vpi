@@ -6,11 +6,18 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowLeft, Search, Loader2 } from "lucide-react";
+import { ArrowLeft, Search, Loader2, Share2, MessageCircle } from "lucide-react";
 import { normalizeSearchTerm, removeAccents } from "@/lib/utils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { montarTextoFichaIntegrante } from "@/lib/fichaIntegranteCompartilhamento";
 
 interface ResultadoIntegrante {
   id: string;
@@ -69,6 +76,38 @@ const ConsultaIntegrante = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const compartilharFicha = async (integrante: ResultadoIntegrante) => {
+    const texto = montarTextoFichaIntegrante(integrante);
+    const titulo = `Ficha de ${removeAccents(integrante.nome_colete)} — ID ${integrante.registro_id}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: titulo, text: texto });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(texto);
+      toast.success("Ficha copiada. Agora você pode colar onde quiser compartilhar.");
+    } catch {
+      toast.error("Não foi possível copiar a ficha. Tente compartilhar pelo WhatsApp.");
+    }
+  };
+
+  const compartilharWhatsApp = (integrante: ResultadoIntegrante) => {
+    const texto = montarTextoFichaIntegrante(integrante);
+    const link = document.createElement("a");
+    link.href = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+    link.target = "_blank";
+    link.rel = "noopener,noreferrer";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   };
 
   const fmtData = (d: string | null) => (d ? format(new Date(d), "dd/MM/yyyy", { locale: ptBR }) : "—");
@@ -144,6 +183,30 @@ const ConsultaIntegrante = () => {
                         {r.observacoes && <p className="italic">{r.observacoes}</p>}
                       </div>
                     </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-9 w-9 shrink-0"
+                          aria-label={`Compartilhar ficha de ${removeAccents(r.nome_colete)}, ID ${r.registro_id}`}
+                          title="Compartilhar esta ficha"
+                        >
+                          <Share2 className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-56">
+                        <DropdownMenuItem onSelect={() => compartilharFicha(r)}>
+                          <Share2 className="mr-2 h-4 w-4" />
+                          Compartilhar ficha
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => compartilharWhatsApp(r)}>
+                          <MessageCircle className="mr-2 h-4 w-4" />
+                          Compartilhar no WhatsApp
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </CardContent>
               </Card>
