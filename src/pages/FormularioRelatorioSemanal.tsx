@@ -499,7 +499,9 @@ const FormularioRelatorioSemanal = () => {
   const { user } = useAuth();
   const { profile } = useProfile(user?.id);
   const { toast } = useToast();
-  const { mutate: submitRelatorio } = useSubmitRelatorioSemanal();
+  const { mutate: submitRelatorio, isPending: enviandoRelatorio } = useSubmitRelatorioSemanal();
+  // Trava imediata contra toque duplo: o segundo envio era recusado pelo banco como repetido
+  const envioEmAndamento = useRef(false);
 
   // T6: Estados do formulário
   const [carregando, setCarregando] = useState(true);
@@ -1073,6 +1075,8 @@ const FormularioRelatorioSemanal = () => {
   };
 
   const handleEnviar = () => {
+    if (envioEmAndamento.current) return;
+
     // Validação 1: Dia permitido (com exceção para domingo + semana anterior pendente)
     if (!hojePermitidoEfetivo) {
       toast({
@@ -1185,9 +1189,27 @@ const FormularioRelatorioSemanal = () => {
       limiteRespostas: formConfig?.limite_respostas,
     });
 
+    envioEmAndamento.current = true;
     submitRelatorio(params, {
       onSuccess: () => {
         navigate("/formularios");
+      },
+      onError: async (erro: any) => {
+        envioEmAndamento.current = false;
+        if (erro?.code !== "RELATORIO_JA_ENVIADO") return;
+        // Outro envio já gravou este período: mostrar o relatório salvo para editar
+        const { data: relatorioSalvo } = await supabase
+          .from("relatorios_semanais_divisao")
+          .select("*")
+          .eq("formulario_id", dados.formulario_id)
+          .eq("divisao_relatorio_id", dados.divisao_relatorio_id)
+          .eq("semana_inicio", dados.semana_inicio)
+          .eq("semana_fim", dados.semana_fim)
+          .maybeSingle();
+        if (relatorioSalvo) {
+          setExistingReport(relatorioSalvo);
+          setModoEdicao(null);
+        }
       },
     });
   };
@@ -1894,9 +1916,11 @@ const FormularioRelatorioSemanal = () => {
           <Button
             onClick={handleEnviar}
             className="flex-1 text-sm"
-            disabled={!hojePermitidoEfetivo || (formConfig?.limite_respostas === "unica" && existingReport)}
+            disabled={enviandoRelatorio || !hojePermitidoEfetivo || (formConfig?.limite_respostas === "unica" && existingReport)}
           >
-            {existingReport && modoEdicao === "editar"
+            {enviandoRelatorio
+              ? "Enviando..."
+              : existingReport && modoEdicao === "editar"
               ? "Atualizar"
               : existingReport && modoEdicao === "nova"
               ? "Sobrescrever"

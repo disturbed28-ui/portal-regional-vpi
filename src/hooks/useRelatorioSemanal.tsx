@@ -53,7 +53,17 @@ export const useSubmitRelatorioSemanal = () => {
           .select()
           .single();
         
-        if (error) throw error;
+        if (error) {
+          // Já existe relatório desta divisão neste período (envio repetido ou feito por outra pessoa)
+          if (error.code === '23505') {
+            const jaEnviado: any = new Error(
+              'Esta divisão já tem um relatório gravado neste período. Ele não foi perdido: use "Editar anterior" se precisar alterar.'
+            );
+            jaEnviado.code = 'RELATORIO_JA_ENVIADO';
+            throw jaEnviado;
+          }
+          throw error;
+        }
         result = data;
       }
       // CASO 2: Existe relatório com limite 'unica' → ERRO
@@ -103,9 +113,9 @@ export const useSubmitRelatorioSemanal = () => {
         description: isUpdate ? "Suas alterações foram salvas." : "Obrigado por preencher o relatório CMD."
       });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       toast({ 
-        title: "Erro ao enviar relatório", 
+        title: error?.code === 'RELATORIO_JA_ENVIADO' ? "Relatório já enviado" : "Erro ao enviar relatório", 
         description: error.message,
         variant: "destructive" 
       });
