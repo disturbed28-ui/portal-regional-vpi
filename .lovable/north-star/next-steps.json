@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "run_id": "01a2c2f2-7fb8-78dc-87d1-7f7bb0fe2b3d",
+  "refreshed_at": "2026-12-29T17:58:48.623675077Z",
+  "nudged_at": "2026-12-29T17:45:24.44Z",
+  "title": "Próximos passos: integrantes juntos nos eventos da regional",
+  "period": "22 a 29 de dezembro de 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 182
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "faster-home-page-on-phones",
+      "lane": "speed",
+      "title": "Fazer a página inicial abrir mais rápido no celular",
+      "status": "open",
+      "why": "No celular, 91 de 145 aberturas da página inicial foram lentas, com 3 de cada 4 levando até 6 segundos para mostrar o conteúdo.",
+      "problem": "Integrantes esperam cerca de 6 segundos para ver a página inicial",
+      "cause": "No celular, a página inicial demora para mostrar os botões e a tela ainda pula enquanto carrega, o que atrasa quem quer chegar à Agenda e às listas de presença.",
+      "kind": "change",
+      "source": "user-behavior",
+      "cta": "Acelerar a página inicial",
+      "change": "Mostre primeiro os botões da página inicial e carregue o resto depois, para a Agenda abrir logo.",
+      "message": "Quero que a página inicial abra mais rápido no celular: 91 de 145 aberturas no celular na última semana foram lentas (cerca de 6 segundos) e a tela pula enquanto carrega. Passo faster-home-page-on-phones de .lovable/north-star/next-steps.json.",
+      "journey_step": "Passam da página inicial",
+      "context": "Velocidade real dos visitantes, 22 a 29/12/2026, só celular: LCP p75 5964 ms na página \"/\", 91 de 145 leituras ruins; no geral LCP p75 5790 ms (102 ruins de 180) e CLS p75 0,284 (44 ruins de 148). TTFB p75 cerca de 690 ms, então o atraso está no carregamento da tela, não no servidor. Toda visita começa em \"/\" (165 de 182 visitas); 47 de 182 visitas não passaram dela. A página inicial busca várias permissões, pendências, mensagens e presença online ao abrir. Medir de novo com as leituras de velocidade por celular 7 dias depois de publicar."
+    },
+    {
+      "id": "same-absence-points-everywhere",
+      "lane": "polish",
+      "title": "Fazer a mesma falta valer os mesmos pontos em toda a frequência",
+      "status": "open",
+      "problem": "Diretores veem pontos diferentes para a mesma falta justificada",
+      "cause": "Em Listas de Presença, a mesma falta pode valer pontos na Frequência Individual e não valer nada no Dashboard, o que confunde quem acompanha a presença da regional.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Unificar a regra de pontos",
+      "change": "Faça o Dashboard e a Frequência Individual usarem a mesma regra de pontos por falta.",
+      "message": "Quero que o Dashboard e a Frequência Individual de Listas de Presença usem a mesma regra para os pontos de cada falta, porque hoje a mesma falta pode valer pontos numa tela e zero na outra. Passo same-absence-points-everywhere de .lovable/north-star/next-steps.json.",
+      "context": "Achado de código frágil id HM2OI3D4GMNAIGAU; arquivos: src/components/listas/FrequenciaDashboard.tsx, src/hooks/useFrequenciaPonderada.tsx. Correção registrada: compartilhar um helper de justificativa e pontos por registro de presença em src/lib/frequenciaEventos.ts, mantendo a seleção e a agregação de cada tela separadas. Hoje o cálculo individual usa 0,001 quando não acha o peso da justificativa, e o Dashboard dá zero. Respeitar os pesos já definidos (Família 40%, Trabalho 50%, Saúde) e a regra de só contar integrantes ativos."
+    },
+    {
+      "id": "run-security-scan",
+      "lane": "launch",
+      "title": "Verificar se cada integrante só vê os dados que pode ver",
+      "status": "open",
+      "problem": "O portal nunca teve uma verificação de quem vê os dados de quem",
+      "cause": "O portal guarda cadastros, presenças e pagamentos dos integrantes e separa o acesso por grau, mas nenhuma verificação completa de segurança foi feita até hoje.",
+      "kind": "change",
+      "source": "security-scan",
+      "cta": "Rodar a verificação",
+      "change": "Rode uma verificação completa de segurança, para confirmar que cada grau só vê o que deve.",
+      "message": "Quero rodar uma verificação completa de segurança do portal para confirmar que cada integrante só vê e altera os dados que o seu grau permite. Passo run-security-scan de .lovable/north-star/next-steps.json.",
+      "context": "Nenhuma verificação profunda de segurança registrada. O app tem login com Google, cadastro de integrantes, listas de presença e Central de Pagamentos, com regras de visibilidade por grau (I-IV Comando, V Regional, VI+ Divisão). Usar a verificação profunda de segurança do Lovable."
+    },
+    {
+      "id": "check-app-for-bugs",
+      "lane": "launch",
+      "title": "Fazer uma revisão do portal em busca de erros",
+      "status": "open",
+      "problem": "O portal ainda não passou por uma revisão de erros",
+      "cause": "Nenhuma revisão foi feita até hoje. Ela olha o portal inteiro e lista o que está quebrado, para você escolher o que corrigir.",
+      "kind": "change",
+      "source": "qa-review",
+      "cta": "Revisar o portal",
+      "change": "Rode a revisão do portal e receba a lista do que está quebrado para escolher o que corrigir.",
+      "message": "Quero uma revisão do portal em busca de erros, com a lista do que encontrar para eu escolher o que corrigir. Passo check-app-for-bugs de .lovable/north-star/next-steps.json.",
+      "context": "A revisão de erros nunca rodou e está pendente; o projeto tem 850 arquivos e usa login e banco de dados. Usar a skill check-for-bugs."
+    }
+  ]
+}
